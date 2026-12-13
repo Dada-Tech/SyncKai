@@ -9,7 +9,17 @@ import { hasHostAccess, requestHostAccess, requiredOrigins } from '../../browser
 import { removePlatformAccess } from '../../browser/platform-access';
 import { isOptionalPlatform, PLATFORMS, STREAMING_PLATFORMS, type StreamingPlatform } from '../../platforms/registry';
 import { DEFAULT_SETTINGS, effectivePlayer, isPreferredPlayerOption, stepOffset, type SyncSettings } from '../../shared/settings';
-import { CUSTOM_SITE_TITLES, normalizeSearchTemplate, TITLE_TOKEN, type CustomSiteTitle } from '../../shared/custom-site';
+import {
+  CUSTOM_SITE_TITLES,
+  EPISODE_TOKEN,
+  episodeTemplateHost,
+  normalizeEpisodeTemplate,
+  normalizeSearchTemplate,
+  SLUG_TOKEN,
+  TITLE_TOKEN,
+  type CustomSiteTitle,
+} from '../../shared/custom-site';
+import { hasCustomSiteAccess, removeCustomSiteAccess, requestCustomSiteAccess } from '../../browser/custom-site-access';
 import { Button } from '../components/button';
 import { Icon } from '../components/icon';
 import { Section } from '../components/section';
@@ -286,57 +296,116 @@ export function PlatformsPage({ ctx, notices }: PlatformsPageProps) {
   );
 }
 
+/** Champ d'un modèle d'URL : enregistré à la sortie (ou Entrée) s'il est valide ou vide, sinon message d'erreur */
+function TemplateField(props: {
+  label: string;
+  value: string;
+  placeholder: string;
+  normalize: (raw: string) => string | null;
+  invalidText: string;
+  describedBy: string;
+  focusKey: string;
+  onSave: (template: string) => void;
+}) {
+  const id = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? props.value;
+  const invalid = draft !== null && draft.trim() !== '' && props.normalize(draft) === null;
+  const commit = (): void => {
+    if (draft === null || invalid) return;
+    const template = props.normalize(draft) ?? '';
+    setDraft(null);
+    if (template !== props.value) props.onSave(template);
+  };
+  return (
+    <div class="flex flex-col gap-1.5 px-0.5 py-1">
+      <label class="font-bold" for={id}>
+        {props.label}
+      </label>
+      <input
+        class="h-10 min-w-0 rounded-pill border border-field bg-surface px-3 text-body text-ink outline-none placeholder:text-muted focus:outline-2 focus:outline-offset-2 focus:outline-lavender"
+        id={id}
+        type="url"
+        inputMode="url"
+        placeholder={props.placeholder}
+        autocomplete="off"
+        spellcheck={false}
+        maxLength={500}
+        value={value}
+        aria-invalid={invalid ? 'true' : 'false'}
+        aria-describedby={props.describedBy}
+        data-focus={props.focusKey}
+        onInput={(event) => setDraft(event.currentTarget.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') commit();
+        }}
+      />
+      {invalid && (
+        <span class="text-secondary font-bold text-danger" {...alertAttrs(props.invalidText)}>
+          {props.invalidText}
+        </span>
+      )}
+    </div>
+  );
+}
+
+type SiteAccess = 'unknown' | 'granted' | 'missing' | 'denied';
+
 /**
- * Site personnel : modèle d'URL de recherche (`{title}`) et titre cherché. Enregistré à la sortie du champ s'il est
- * valide ou vide (vide = désactivé) ; sinon message d'erreur et rien n'est enregistré.
+ * Site personnel : recherche (`{title}`, titre cherché) et liens appris en regardant (`{slug}`, `{episode}`, accès au
+ * site demandé par un bouton). Changer de site retire l'accès à l'ancien.
  */
 function CustomSiteSection({ settings, onSave }: { settings: SyncSettings; onSave: (patch: Partial<SyncSettings>) => void }) {
   const id = useId();
-  const [draft, setDraft] = useState<string | null>(null);
-  const value = draft ?? settings.customSiteSearchUrl;
-  const invalid = draft !== null && draft.trim() !== '' && normalizeSearchTemplate(draft) === null;
-  const commit = (): void => {
-    if (draft === null || invalid) return;
-    const template = normalizeSearchTemplate(draft) ?? '';
-    setDraft(null);
-    if (template !== settings.customSiteSearchUrl) onSave({ customSiteSearchUrl: template });
+  const host = episodeTemplateHost(settings.customSiteEpisodeUrl);
+  const site = host?.replace(/^www\./, '') ?? '';
+  const [access, setAccess] = useState<SiteAccess>('unknown');
+  useEffect(() => {
+    if (host === null) return;
+    let current = true;
+    void hasCustomSiteAccess(host).then((granted) => {
+      if (current) setAccess(granted ? 'granted' : 'missing');
+    });
+    return () => {
+      current = false;
+    };
+  }, [host]);
+  const allow = (): void => {
+    if (host === null) return;
+    // Demande dans le clic, sans await avant (geste utilisateur)
+    requestCustomSiteAccess(host).then(
+      (granted) => setAccess(granted ? 'granted' : 'denied'),
+      (error: unknown) => {
+        log.warn('Demande d’accès au site personnel impossible :', error);
+        setAccess('denied');
+      },
+    );
+  };
+  const saveEpisode = (template: string): void => {
+    const previous = episodeTemplateHost(settings.customSiteEpisodeUrl);
+    if (previous !== null && previous !== episodeTemplateHost(template)) void removeCustomSiteAccess(previous);
+    setAccess('unknown');
+    onSave({ customSiteEpisodeUrl: template });
   };
   const titles = CUSTOM_SITE_TITLES.map((choice): SelectOption<CustomSiteTitle> => ({
     value: choice,
     label: t(choice === 'english' ? 'settings.customSite.english' : 'settings.customSite.romaji'),
   }));
+  const tokens = { slugToken: SLUG_TOKEN, episodeToken: EPISODE_TOKEN };
   return (
     <Section title={t('settings.customSite.title')}>
       <SettingsCard>
-        <div class="flex flex-col gap-1.5 px-0.5 py-1">
-          <label class="font-bold" for={`${id}-url`}>
-            {t('settings.customSite.url')}
-          </label>
-          <input
-            class="h-10 min-w-0 rounded-pill border border-field bg-surface px-3 text-body text-ink outline-none placeholder:text-muted focus:outline-2 focus:outline-offset-2 focus:outline-lavender"
-            id={`${id}-url`}
-            type="url"
-            inputMode="url"
-            placeholder={`https://example.com/search?q=${TITLE_TOKEN}`}
-            autocomplete="off"
-            spellcheck={false}
-            maxLength={500}
-            value={value}
-            aria-invalid={invalid ? 'true' : 'false'}
-            aria-describedby={`${id}-help`}
-            data-focus="custom-site-url"
-            onInput={(event) => setDraft(event.currentTarget.value)}
-            onBlur={commit}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') commit();
-            }}
-          />
-          {invalid && (
-            <span class="text-secondary font-bold text-danger" {...alertAttrs(t('settings.customSite.invalid', { token: TITLE_TOKEN }))}>
-              {t('settings.customSite.invalid', { token: TITLE_TOKEN })}
-            </span>
-          )}
-        </div>
+        <TemplateField
+          label={t('settings.customSite.url')}
+          value={settings.customSiteSearchUrl}
+          placeholder={`https://example.com/search?q=${TITLE_TOKEN}`}
+          normalize={normalizeSearchTemplate}
+          invalidText={t('settings.customSite.invalid', { token: TITLE_TOKEN })}
+          describedBy={`${id}-help`}
+          focusKey="custom-site-url"
+          onSave={(template) => onSave({ customSiteSearchUrl: template })}
+        />
         <Select
           label={t('settings.customSite.searchWith')}
           options={titles}
@@ -345,9 +414,34 @@ function CustomSiteSection({ settings, onSave }: { settings: SyncSettings; onSav
           describedBy={`${id}-help`}
           focusKey="custom-site-title"
         />
+        <TemplateField
+          label={t('settings.customSite.episodeUrl')}
+          value={settings.customSiteEpisodeUrl}
+          placeholder={`https://example.com/watch/${SLUG_TOKEN}/ep-${EPISODE_TOKEN}`}
+          normalize={normalizeEpisodeTemplate}
+          invalidText={t('settings.customSite.episodeInvalid', tokens)}
+          describedBy={`${id}-episode-help`}
+          focusKey="custom-site-episode"
+          onSave={saveEpisode}
+        />
+        {host !== null && (
+          <div class="flex items-center justify-between gap-3 px-0.5 py-1">
+            <span class={`text-secondary ${access === 'granted' ? 'text-ink' : 'text-muted'}`} data-custom-site-access={access}>
+              {access === 'granted' ? t('settings.customSite.allowed', { site }) : access === 'denied' ? t('settings.customSite.denied') : t('settings.customSite.allowHelp', { site })}
+            </span>
+            {access !== 'granted' && access !== 'unknown' && (
+              <Button size="sm" onClick={allow} focusKey="custom-site-allow">
+                {t('settings.customSite.allow')}
+              </Button>
+            )}
+          </div>
+        )}
       </SettingsCard>
       <p class="m-0 mx-1 text-secondary text-muted" id={`${id}-help`}>
         {t('settings.customSite.help', { token: TITLE_TOKEN })}
+      </p>
+      <p class="m-0 mx-1 text-secondary text-muted" id={`${id}-episode-help`}>
+        {t('settings.customSite.episodeHelp', tokens)}
       </p>
     </Section>
   );

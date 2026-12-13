@@ -34,7 +34,8 @@ import type { MessagePayload, MessageResponse, MessageType, RuntimeMessage } fro
 import { isAllowedOrigin, isExtensionPageSender, isRuntimeMessage, type MessageOrigin } from './message-guards';
 import { createLogger } from '../browser/logger';
 import { describeFailedResponse } from './response-errors';
-import { resetSidePanel, togglePanelFromCommand } from './side-panel';
+import { resetSidePanel } from './side-panel';
+import { learnCustomSiteLink } from './custom-site-links';
 import { OPEN_SIDE_PANEL_COMMAND } from '../protocol/commands';
 import { listenContentReinjection } from './content-reinjection';
 import { listenPlatformAccess } from './platform-access';
@@ -134,6 +135,7 @@ function unexpectedErrors(): { [K in MessageType]: MessageResponse<K> } {
     NETFLIX_IMPORT_TITLES: { ok: false, code: 'API_ERROR', message: t('crImport.error.unexpected') },
     GET_CONTENT_CATALOG: null,
     GET_DIAGNOSTICS_REPORT: { ok: false, code: 'UNKNOWN', message },
+    CUSTOM_SITE_VISIT: null,
   };
 }
 
@@ -214,6 +216,8 @@ const handlers: MessageHandlers = {
   GET_CONTENT_CATALOG: ({ locale }) => getContentCatalog(locale),
   // Réglages › Aide : rapport expurgé ici, jetons déchiffrés dans le service worker seulement (SEC-06)
   GET_DIAGNOSTICS_REPORT: () => diagnosticsReport(),
+  // Site personnel : adresse lue sur l'expéditeur (onglet), jamais fournie par la page
+  CUSTOM_SITE_VISIT: (_payload, sender) => learnCustomSiteLink(sender.tab?.url ?? sender.url),
   // Vérification manuelle : (re)crée aussi l'alarme horaire si elle a disparu
   CHECK_AIRING: async () => {
     await ensureAiringAlarm();
@@ -279,14 +283,12 @@ chrome.alarms.onAlarm.addListener((alarm): void => {
   else if (__SYNCKAI_DEBUG__ && alarm.name === DEV_RELOAD_ALARM) void reloadIfRebuilt();
 });
 
-chrome.commands.onCommand.addListener((command, tab): void => {
+chrome.commands.onCommand.addListener((command): void => {
   // Panneau latéral (Chrome) : ouverture synchrone, sans attendre la langue (geste utilisateur perdu au premier await) ;
   // un panneau déjà ouvert se ferme lui-même ensuite (bascule). Firefox : `_execute_sidebar_action` (manifest-target.ts),
   // bascule native du navigateur, n'arrive jamais ici.
-  if (__SYNCKAI_TARGET__ === 'chrome' && command === OPEN_SIDE_PANEL_COMMAND) {
-    togglePanelFromCommand(tab);
-    return;
-  }
+  // Panneau latéral désactivé (fork) : son raccourci, s'il reste attribué, ne fait rien
+  if (command === OPEN_SIDE_PANEL_COMMAND) return;
   void handleCommand(command);
 });
 

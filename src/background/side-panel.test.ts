@@ -109,9 +109,9 @@ describe('togglePanelFromCommand (raccourci, Chrome)', () => {
 });
 
 describe('resetSidePanel', () => {
-  it('installation, démarrage : panneau du manifeste activé partout (option globale, aucun onglet visé)', () => {
+  it('installation, démarrage : panneau désactivé partout (fork : panneau retiré, option globale, aucun onglet visé)', () => {
     const { calls } = stubSidePanel();
     resetSidePanel();
-    expect(calls).toEqual([`setOptions:undefined:true:${SIDE_PANEL_PATH}`]);
+    expect(calls).toEqual(['setOptions:undefined:false:undefined']);
   });
 });

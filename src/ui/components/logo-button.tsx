@@ -5,8 +5,8 @@ import { Icon } from './icon';
 import { ServiceLogo } from './service-logo';
 
 export interface LogoButtonProps {
-  /** 'custom' : site personnel, loupe à la place du logo */
-  platform: StreamingPlatform | 'custom';
+  /** Site personnel : 'custom' épisode (lecture), 'custom-search' recherche (loupe), à la place du logo */
+  platform: StreamingPlatform | 'custom' | 'custom-search';
   href: string;
   /** Nom accessible (« Ouvrir Dandadan sur Crunchyroll ») */
   label: string;
@@ -28,7 +28,7 @@ export function LogoButton({ platform, href, label, title, onClick, focusKey }: 
       data-focus={focusKey}
       onClick={onClick}
     >
-      {platform === 'custom' ? <Icon name="search" class="size-4.5" /> : <ServiceLogo id={platform} size="md" />}
+      {platform === 'custom' || platform === 'custom-search' ? <Icon name={platform === 'custom' ? 'play' : 'search'} class="size-4.5" /> : <ServiceLogo id={platform} size="md" />}
     </a>
   );
 }

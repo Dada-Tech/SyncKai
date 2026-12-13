@@ -7,6 +7,7 @@ vi.mock('../content/disney/page-bridge.iife.ts?script', () => ({ default: 'disne
 vi.mock('../content/disney/content-disney.iife.ts?script', () => ({ default: 'disney-content.js' }));
 vi.mock('../content/prime/page-bridge.iife.ts?script', () => ({ default: 'prime-bridge.js' }));
 vi.mock('../content/prime/content-prime.iife.ts?script', () => ({ default: 'prime-content.js' }));
+vi.mock('../content/custom-site/content-custom-site.iife.ts?script', () => ({ default: 'custom-site.js' }));
 const mocks = vi.hoisted(() => ({ resetRevokedPlayer: vi.fn() }));
 vi.mock('../shared/preferred-player', () => mocks);
 

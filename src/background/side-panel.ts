@@ -1,4 +1,4 @@
-import { enableSidePanelGlobally, getChromeSidePanel, openSidePanel } from '../browser/side-panel';
+import { disableSidePanelGlobally, getChromeSidePanel, openSidePanel } from '../browser/side-panel';
 import { createLogger } from '../browser/logger';
 import { PANEL_TOGGLE_MESSAGE, type PanelToggleMessage } from '../protocol/panel-toggle';
 
@@ -55,9 +55,9 @@ export function togglePanelFromCommand(tab: CommandTab | undefined, options: Pan
 }
 
 /**
- * Installation, mise à jour, démarrage : panneau disponible partout (option globale). Annule la désactivation globale
- * des versions qui le réservaient aux pages de streaming.
+ * Installation, mise à jour, démarrage : panneau latéral désactivé partout (fork : panneau retiré). Un panneau
+ * resté ouvert se ferme.
  */
 export function resetSidePanel(): void {
-  enableSidePanelGlobally().catch((error: unknown) => log.warn('Activation globale du panneau impossible :', error));
+  disableSidePanelGlobally().catch((error: unknown) => log.warn('Désactivation globale du panneau impossible :', error));
 }

@@ -87,6 +87,7 @@ export const MESSAGE_ORIGINS: { [K in MessageType]: MessageOrigin | 'both' } = {
   GET_CONTENT_CATALOG: 'content',
   // Réglages › Aide : jamais depuis une page tierce (le rapport décrit les réglages et le journal de l'utilisateur)
   GET_DIAGNOSTICS_REPORT: 'extension',
+  CUSTOM_SITE_VISIT: 'content',
 };
 
 /** Le message `type` est accepté depuis cet expéditeur */
@@ -222,6 +223,7 @@ const PAYLOAD_GUARDS: { [K in MessageType]: (payload: unknown) => payload is Mes
   NETFLIX_IMPORT_TITLES: isNetflixTitlesPayload,
   GET_CONTENT_CATALOG: isContentCatalogPayload,
   GET_DIAGNOSTICS_REPORT: isNull,
+  CUSTOM_SITE_VISIT: isNull,
 };
 
 /** Valide le type ET le payload d'un message reçu (les content scripts tournent sur des pages tierces). */

@@ -68,6 +68,7 @@ export const GLOBAL_STORAGE_KEYS: Readonly<Record<string, string>> = {
   [STORAGE_KEYS.mediaMappings]: 'correspondances de l’utilisateur, conservées entre comptes',
   [STORAGE_KEYS.sessionEpoch]: 'génération de session par service : incrémentée à la déconnexion, jamais retirée',
   [STORAGE_KEYS.otherSeriesPurge]: 'indicateur de migration (SYNC-01)',
+  [STORAGE_KEYS.customSiteLinks]: 'liens du site personnel par fiche AniList, comme les liens de plateformes appris',
 };
 
 /** Clés effacées à la fin de la session de `service` : son jeton et son profil, plus les clés du compte (toute session) */

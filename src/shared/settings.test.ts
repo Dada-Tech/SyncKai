@@ -31,6 +31,7 @@ describe('normalizeSettings', () => {
       dormantAfterDays: 90,
       customSiteSearchUrl: 'https://site.test/search?q={title}',
       customSiteTitle: 'romaji',
+      customSiteEpisodeUrl: 'https://site.test/watch/{slug}/ep-{episode}',
     } as const;
     expect(normalizeSettings(settings)).toEqual(settings);
   });

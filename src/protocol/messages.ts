@@ -179,6 +179,11 @@ export interface MessageMap {
    * SEC-06) ; texte Markdown sans jeton ni nom de compte
    */
   GET_DIAGNOSTICS_REPORT: { payload: null; response: Result<string, 'UNKNOWN'> };
+  /**
+   * Script du site personnel : nouvelle adresse affichée. Aucun contenu : le service worker lit l'adresse de
+   * l'expéditeur et mémorise le lien de la série reconnue
+   */
+  CUSTOM_SITE_VISIT: { payload: null; response: null };
 }
 
 export type MessageType = keyof MessageMap;

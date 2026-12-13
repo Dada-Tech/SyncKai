@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { customSearchTitle, customSearchUrl, customSiteName, normalizeSearchTemplate } from './custom-site';
+import {
+  customEpisodeUrl,
+  customSearchTitle,
+  customSearchUrl,
+  customSiteName,
+  episodeTemplateHost,
+  matchSlug,
+  nextEpisodeNumber,
+  normalizeEpisodeTemplate,
+  normalizeSearchTemplate,
+  parseCustomSiteLinks,
+  rememberCustomSlug,
+  slugFromUrl,
+  slugify,
+} from './custom-site';
 
 describe('site personnel : modèle de recherche', () => {
   it('accepte un modèle https contenant {title}, espaces retirés', () => {
@@ -37,5 +51,94 @@ describe('site personnel : titre cherché', () => {
   it('repli sur l’autre titre, puis sur le titre affiché (liste MAL, ancien cache)', () => {
     expect(customSearchTitle({ ...entry, titleEnglish: null }, 'english')).toBe('Sousou no Frieren');
     expect(customSearchTitle({ title: 'Dandadan' }, 'english')).toBe('Dandadan');
+  });
+});
+
+// Modèle relevé sur le site de l'utilisateur : /watch/{titre}-{code aléatoire}/ep-{n}
+const TEMPLATE = 'https://anikototv.bz/watch/{slug}/ep-{episode}';
+
+describe('site personnel : modèle d’URL d’épisode', () => {
+  it('accepte https avec {slug} puis {episode}', () => {
+    expect(normalizeEpisodeTemplate(` ${TEMPLATE} `)).toBe(TEMPLATE);
+    expect(episodeTemplateHost(TEMPLATE)).toBe('anikototv.bz');
+  });
+
+  it('refuse sans {slug}, sans {episode}, dans le désordre, en http ou avec l’hôte variable', () => {
+    expect(normalizeEpisodeTemplate('https://anikototv.bz/watch/x/ep-{episode}')).toBeNull();
+    expect(normalizeEpisodeTemplate('https://anikototv.bz/watch/{slug}')).toBeNull();
+    expect(normalizeEpisodeTemplate('https://anikototv.bz/ep-{episode}/{slug}')).toBeNull();
+    expect(normalizeEpisodeTemplate('http://anikototv.bz/watch/{slug}/ep-{episode}')).toBeNull();
+    expect(normalizeEpisodeTemplate('https://{slug}.bz/ep-{episode}')).toBeNull();
+  });
+
+  it('construit la page d’un épisode', () => {
+    expect(customEpisodeUrl(TEMPLATE, 'romelia-war-chronicle-afb94', 12)).toBe('https://anikototv.bz/watch/romelia-war-chronicle-afb94/ep-12');
+  });
+
+  it('lit le slug d’une page d’épisode ou de la série ; rien hors du modèle', () => {
+    expect(slugFromUrl(TEMPLATE, 'https://anikototv.bz/watch/romelia-war-chronicle-afb94/ep-11')).toBe('romelia-war-chronicle-afb94');
+    expect(slugFromUrl(TEMPLATE, 'https://anikototv.bz/watch/romelia-war-chronicle-afb94')).toBe('romelia-war-chronicle-afb94');
+    expect(slugFromUrl(TEMPLATE, 'https://anikototv.bz/watch/romelia-war-chronicle-afb94?ref=home')).toBe('romelia-war-chronicle-afb94');
+    expect(slugFromUrl(TEMPLATE, 'https://anikototv.bz/home')).toBeNull();
+    expect(slugFromUrl(TEMPLATE, 'https://evil.test/watch/romelia-war-chronicle-afb94/ep-11')).toBeNull();
+  });
+});
+
+describe('site personnel : série reconnue par son slug', () => {
+  const romelia = { mediaId: 180894, title: 'Romelia Senki', titleEnglish: 'Romelia War Chronicle', titleRomaji: 'Romelia Senki: Maou wo Taoshita nochi mo Jinrui Yabasou dakara Guntai Soshiki Shita' };
+  const frieren = { mediaId: 154587, title: 'Sousou no Frieren', titleEnglish: 'Frieren: Beyond Journey’s End', titleRomaji: 'Sousou no Frieren' };
+  const frieren2 = { mediaId: 182255, title: 'Sousou no Frieren 2nd Season', titleEnglish: 'Frieren: Beyond Journey’s End Season 2', titleRomaji: 'Sousou no Frieren 2nd Season' };
+
+  it('slugify : minuscules, accents et apostrophes retirés, tirets', () => {
+    expect(slugify('Frieren: Beyond Journey’s End')).toBe('frieren-beyond-journeys-end');
+    expect(slugify('Pokémon Horizons')).toBe('pokemon-horizons');
+  });
+
+  it('titre anglais suivi du code du site (cas réel)', () => {
+    expect(matchSlug('romelia-war-chronicle-afb94', [frieren, romelia])).toBe(romelia);
+  });
+
+  it('titre exact sans code, romaji compris', () => {
+    expect(matchSlug('sousou-no-frieren', [frieren, romelia])).toBe(frieren);
+  });
+
+  it('le titre le plus long l’emporte : la saison 2 n’est pas prise pour la 1', () => {
+    expect(matchSlug('sousou-no-frieren-2nd-season-x1y2', [frieren, frieren2])).toBe(frieren2);
+  });
+
+  it('saison 2 absente de la liste : pas rattachée à la saison 1 (plus d’un segment après le titre)', () => {
+    expect(matchSlug('sousou-no-frieren-2nd-season-x1y2', [frieren])).toBeNull();
+  });
+
+  it('deux séries au même titre → rien n’est deviné', () => {
+    expect(matchSlug('romelia-war-chronicle-afb94', [romelia, { ...romelia, mediaId: 1 }])).toBeNull();
+  });
+
+  it('aucune série ne correspond', () => {
+    expect(matchSlug('one-piece-abc12', [frieren, romelia])).toBeNull();
+  });
+});
+
+describe('site personnel : épisode ouvert et liens mémorisés', () => {
+  it('épisode suivant, borné au dernier', () => {
+    expect(nextEpisodeNumber({ progress: 10, totalEpisodes: 12 })).toBe(11);
+    expect(nextEpisodeNumber({ progress: 12, totalEpisodes: 12 })).toBe(12);
+    expect(nextEpisodeNumber({ progress: 3, totalEpisodes: null })).toBe(4);
+  });
+
+  it('lecture du stockage : autre site ou valeur illisible → vide ; entrées invalides ignorées', () => {
+    const stored = { host: 'anikototv.bz', slugs: { '180894': { slug: 'romelia-war-chronicle-afb94', at: 5 }, bad: { slug: 'x', at: 1 }, '2': { slug: 'a/b', at: 1 } } };
+    expect(parseCustomSiteLinks(stored, 'anikototv.bz').slugs).toEqual({ '180894': { slug: 'romelia-war-chronicle-afb94', at: 5 } });
+    expect(parseCustomSiteLinks(stored, 'other.site').slugs).toEqual({});
+    expect(parseCustomSiteLinks('junk', 'anikototv.bz').slugs).toEqual({});
+  });
+
+  it('mémorise, ignore un doublon, oublie les plus anciennes au-delà du maximum', () => {
+    const empty = { host: 'anikototv.bz', slugs: {} };
+    const one = rememberCustomSlug(empty, 1, 'a-x1', 10);
+    expect(one?.slugs).toEqual({ '1': { slug: 'a-x1', at: 10 } });
+    expect(one && rememberCustomSlug(one, 1, 'a-x1', 20)).toBeNull();
+    const two = one && rememberCustomSlug(one, 2, 'b-x2', 20, 1);
+    expect(two?.slugs).toEqual({ '2': { slug: 'b-x2', at: 20 } });
   });
 });

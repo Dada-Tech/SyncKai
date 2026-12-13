@@ -82,3 +82,8 @@ export function openSidePanel(target: PanelTarget): Promise<void> {
 export async function enableSidePanelGlobally(): Promise<void> {
   await getChromeSidePanel()?.setOptions({ path: SIDE_PANEL_PATH, enabled: true });
 }
+
+/** Panneau désactivé partout (fork) : retiré du menu des panneaux, fermé s'il était ouvert */
+export async function disableSidePanelGlobally(): Promise<void> {
+  await getChromeSidePanel()?.setOptions({ enabled: false });
+}

@@ -74,7 +74,11 @@ export function ResumeCard(props: ResumeCardProps) {
       <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
         {props.open && (
           <Button size="sm" href={props.open.href} target="_blank" ariaLabel={props.open.label} focusKey={`open-${rowKey}`}>
-            {props.open.platform === 'custom' ? <Icon name="search" class="size-4" /> : <ServiceLogo id={props.open.platform} size="sm" />}
+            {props.open.platform === 'custom' || props.open.platform === 'custom-search' ? (
+              <Icon name={props.open.platform === 'custom' ? 'play' : 'search'} class="size-4" />
+            ) : (
+              <ServiceLogo id={props.open.platform} size="sm" />
+            )}
             <Icon name="play" class="size-2.5 fill-sakura text-sakura" />
             {props.open.title}
           </Button>

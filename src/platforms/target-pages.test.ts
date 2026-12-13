@@ -93,6 +93,6 @@ describe('targetPagePatterns (Netflix, Disney+, Prime Video)', () => {
     const optional = (p: string): boolean => p.includes('netflix') || p.includes('disneyplus') || p.includes('primevideo');
     expect(patterns.some(optional)).toBe(false);
     expect(manifest.host_permissions.some(optional)).toBe(false);
-    expect(manifest.optional_host_permissions).toEqual([...NETFLIX_MATCHES, ...DISNEY_MATCHES, ...PRIME_MATCHES]);
+    expect(manifest.optional_host_permissions).toEqual([...NETFLIX_MATCHES, ...DISNEY_MATCHES, ...PRIME_MATCHES, 'https://*/*']);
   });
 });

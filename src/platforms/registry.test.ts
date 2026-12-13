@@ -172,7 +172,8 @@ describe('URL de série et de recherche', () => {
 
 describe('manifeste', () => {
   it('accès optionnel = optional_host_permissions', () => {
-    expect(manifest.optional_host_permissions).toEqual([...OPTIONAL_PLATFORM_MATCHES]);
+    // Plus le site personnel (Réglages › Plateformes › Ton site) : un seul hôte https demandé à l'exécution
+    expect(manifest.optional_host_permissions).toEqual([...OPTIONAL_PLATFORM_MATCHES, 'https://*/*']);
   });
 
   it('SEC-02 : accès optionnel en https:// seulement, ancien motif *:// (versions ≤ 2.3.1) connu pour la migration', () => {

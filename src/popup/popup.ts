@@ -3,7 +3,8 @@ import { mountPopupApp } from './popup-app';
 import { afterRender } from './after-render';
 import type { WatchingContext } from './components/watching-screen';
 import { refreshReviewBadge } from '../browser/badge';
-import { customSiteName } from '../shared/custom-site';
+import { customSiteName, episodeTemplateHost, normalizeEpisodeTemplate } from '../shared/custom-site';
+import { getCustomSiteLinks } from '../browser/storage/custom-site-links';
 import type { EntryLinkContext } from '../shared/entry-link';
 import { EXCLUDED_SERIES_KEY, getExcludedSeries } from '../shared/exclusions';
 import { exclusionKey } from '../platforms/series-identity';
@@ -143,12 +144,42 @@ function watchingContext(): WatchingContext {
   };
 }
 
-/** Site personnel des réglages : modèle, nom affiché et titre cherché ; null s'il est désactivé ou invalide */
+/** Liens du site personnel appris en regardant : slug par fiche AniList (relus à l'ouverture et quand le site change) */
+const customSlugsStore = createStore<Readonly<Record<string, string>>>({});
+let customSlugsHost: string | null = null;
+settingsStore.subscribe((state) => {
+  const host = state.status === 'ready' ? episodeTemplateHost(state.settings.customSiteEpisodeUrl) : null;
+  if (host === customSlugsHost) return;
+  customSlugsHost = host;
+  if (host === null) {
+    customSlugsStore.set({});
+    return;
+  }
+  getCustomSiteLinks(host)
+    .then((links) => {
+      if (customSlugsHost === host) customSlugsStore.set(Object.fromEntries(Object.entries(links.slugs).map(([id, { slug }]) => [id, slug])));
+    })
+    .catch((error: unknown) => log.warn('Liens du site personnel illisibles :', error));
+});
+
+/**
+ * Site personnel des réglages : recherche (modèle, nom, titre cherché) et liens d'épisode appris ; null si ni l'un ni
+ * l'autre n'est configuré
+ */
 function customSiteContext(): WatchingContext['customSite'] {
   const state = settingsStore.get();
   if (state.status !== 'ready') return null;
-  const name = customSiteName(state.settings.customSiteSearchUrl);
-  return name === null ? null : { template: state.settings.customSiteSearchUrl, name, title: state.settings.customSiteTitle };
+  const { customSiteSearchUrl, customSiteEpisodeUrl, customSiteTitle } = state.settings;
+  const episodeTemplate = normalizeEpisodeTemplate(customSiteEpisodeUrl);
+  const name = customSiteName(customSiteSearchUrl) ?? (episodeTemplate === null ? null : episodeTemplateHost(episodeTemplate)?.replace(/^www\./, '') ?? null);
+  if (name === null) return null;
+  return {
+    template: customSiteName(customSiteSearchUrl) === null ? null : customSiteSearchUrl,
+    name,
+    title: customSiteTitle,
+    episodeTemplate,
+    slugs: episodeTemplate === null ? {} : customSlugsStore.get(),
+  };
 }
 const contextStore = createStore<WatchingContext>(watchingContext());
 
@@ -490,11 +521,13 @@ async function includePage(): Promise<void> {
 /** Onglet actif (et sa fenêtre) pour lequel le bouton « Ouvrir le panneau » est proposé ; null sans API de panneau */
 let panelTarget: PanelTarget | null = null;
 const panelAvailableStore = createStore(false);
+const PANEL_ENABLED = false;
 
 void activeTab.then(({ tabId, windowId }) => {
   if (sidePanelKind() === null || (tabId === null && windowId === null)) return;
   panelTarget = { tabId: tabId ?? undefined, windowId: windowId ?? undefined };
-  panelAvailableStore.set(true);
+  // Panneau latéral désactivé (fork) : le bouton « Ouvrir le panneau » n'est jamais proposé
+  if (PANEL_ENABLED) panelAvailableStore.set(true);
 });
 
 /** Clic : aucun `await` avant l'ouverture (geste utilisateur requis par sidePanel.open / sidebarAction.open) */
@@ -769,6 +802,7 @@ takePopupScreen().then(
 if (consumeReopenRequest('settings')) navigate('settings');
 // Pastille d'Activité et contexte de « En cours » ; l'arbre Preact suit ses stores lui-même (langue comprise : useLocale)
 for (const store of [anilistStore, malStore, syncStore, queue.store, ratings.store, settingsStore, platformAccessStore]) store.subscribe(refreshDerived);
+customSlugsStore.subscribe(refreshDerived);
 // Ouvrir Activité : les suites nouvelles passent à « vues » (le point du rail s'éteint) ; une seule demande par suite
 const seenRequested = new Set<number>();
 function markSequelsSeen(): void {

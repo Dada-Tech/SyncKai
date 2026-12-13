@@ -1382,5 +1382,12 @@
   "settings.customSite.english": "English",
   "settings.customSite.romaji": "Romaji",
   "settings.customSite.help": "Paste the site’s search address with {token} where the series name goes. “Open” in the popup then searches this site. Leave empty to turn it off.",
-  "watching.searchSiteAria": "Search for {title} on {site}"
+  "watching.searchSiteAria": "Search for {title} on {site}",
+  "settings.customSite.episodeUrl": "Episode address",
+  "settings.customSite.episodeInvalid": "Use an https address with {slugToken} in the path and {episodeToken} after it.",
+  "settings.customSite.episodeHelp": "Optional. Paste an episode’s address with {slugToken} for the series part and {episodeToken} for the episode number, e.g. https://example.com/watch/{slugToken}/ep-{episodeToken}. Each series you watch there is remembered, and “Open” then goes straight to its next episode.",
+  "settings.customSite.allow": "Allow",
+  "settings.customSite.allowHelp": "Allow SyncKai on {site} to remember the series you watch there.",
+  "settings.customSite.allowed": "Remembering the series you watch on {site}.",
+  "settings.customSite.denied": "Access was not granted."
 }

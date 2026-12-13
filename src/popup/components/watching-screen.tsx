@@ -18,7 +18,7 @@ import { TRACKER_LABELS } from '../../shared/tracker.types';
 import { platformSearchUrl, platformsToSearch } from '../../platforms/links';
 import type { MenuStatusChange } from '../../shared/sync.types';
 import { formatRemaining, formatRemainingTotal } from '../../shared/remaining-time';
-import { customSearchTitle, customSearchUrl, type CustomSiteTitle } from '../../shared/custom-site';
+import { customEpisodeUrl, customSearchTitle, customSearchUrl, nextEpisodeNumber, type CustomSiteTitle } from '../../shared/custom-site';
 import { choosePlatformLink, entryKey, formatRelativeTime, groupWatchingByStatus, listBadge, pickHeroEntry, sortWatchingBy, type WatchingStatusGroup } from '../../shared/watching';
 import { WATCHING_SORTS, type NextEpisodeBadge, type WatchingEntry, type WatchingSort } from '../../shared/watching.types';
 import type { IconName } from '../../ui/icons';
@@ -61,8 +61,17 @@ export interface WatchingContext {
   optionalPlatforms: readonly StreamingPlatform[];
   /** Comptes connectés et fiche préférée : lien du titre et de la jaquette */
   entryLinks: EntryLinkContext;
-  /** Site personnel (Réglages › Plateformes) : « Ouvrir » y cherche la série ; null = désactivé */
-  customSite: { template: string; name: string; title: CustomSiteTitle } | null;
+  /**
+   * Site personnel (Réglages › Plateformes) : « Ouvrir » y ouvre l'épisode suivant si le lien de la série est appris
+   * (`episodeTemplate`, `slugs` par fiche AniList), sinon y cherche la série (`template`) ; null = désactivé
+   */
+  customSite: {
+    template: string | null;
+    name: string;
+    title: CustomSiteTitle;
+    episodeTemplate: string | null;
+    slugs: Readonly<Record<string, string>>;
+  } | null;
 }
 
 export interface WatchingScreenProps {
@@ -434,12 +443,25 @@ function entryView(entry: WatchingEntry, context: WatchingContext, action: Entry
   };
 }
 
-/** « Ouvrir » vers le site personnel (recherche de la série), prioritaire sur les plateformes ; null s'il est désactivé */
+/**
+ * « Ouvrir » vers le site personnel, prioritaire sur les plateformes : épisode suivant si le lien de la série est appris,
+ * sinon recherche de la série ; null si le site est désactivé (ou ni lien ni recherche)
+ */
 function customOpen(entry: WatchingEntry, context: WatchingContext): SeriesOpenLink | null {
   const site = context.customSite;
   if (!site) return null;
+  const slug = entry.mediaId === null ? undefined : site.slugs[String(entry.mediaId)];
+  if (site.episodeTemplate !== null && slug !== undefined) {
+    return {
+      platform: 'custom',
+      href: customEpisodeUrl(site.episodeTemplate, slug, nextEpisodeNumber(entry)),
+      label: t('watching.openOnAria', { title: entry.title, platform: site.name }),
+      title: t('watching.openOn', { platform: site.name }),
+    };
+  }
+  if (site.template === null) return null;
   return {
-    platform: 'custom',
+    platform: 'custom-search',
     href: customSearchUrl(site.template, customSearchTitle(entry, site.title)),
     label: t('watching.searchSiteAria', { title: entry.title, site: site.name }),
     title: t('watching.searchOn', { site: site.name }),

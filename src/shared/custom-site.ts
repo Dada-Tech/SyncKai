@@ -1,3 +1,4 @@
+import { isRecord } from './guards';
 import type { WatchingEntry } from './watching.types';
 
 // Site personnel (Réglages › Plateformes) : « Ouvrir » cherche la série sur ce site. Le modèle d'URL de recherche
@@ -38,4 +39,134 @@ export function customSearchTitle(entry: Pick<WatchingEntry, 'title' | 'titleEng
   const english = entry.titleEnglish ?? null;
   const romaji = entry.titleRomaji ?? null;
   return (choice === 'english' ? (english ?? romaji) : (romaji ?? english)) ?? entry.title;
+}
+
+// ─── Liens appris en regardant (modèle d'URL d'épisode : `{slug}` et `{episode}`) ─────────────
+
+/** Repères du modèle d'URL d'épisode : partie propre à la série (« romelia-war-chronicle-afb94 ») et numéro */
+export const SLUG_TOKEN = '{slug}';
+export const EPISODE_TOKEN = '{episode}';
+
+/** Modèle d'URL d'épisode valide (https, contient `{slug}` puis `{episode}`), espaces retirés ; null sinon */
+export function normalizeEpisodeTemplate(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const template = raw.trim();
+  const slugAt = template.indexOf(SLUG_TOKEN);
+  // `{slug}` dans le chemin uniquement (jamais dans l'hôte), `{episode}` après lui
+  const pathAt = template.indexOf('/', template.indexOf('://') + 3);
+  if (slugAt < 0 || pathAt < 0 || slugAt < pathAt || template.indexOf(EPISODE_TOKEN) < slugAt) return null;
+  try {
+    return new URL(template.replace(SLUG_TOKEN, 'x').replace(EPISODE_TOKEN, '1')).protocol === 'https:' ? template : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Hôte du modèle d'épisode (« anikototv.bz »), null s'il est invalide */
+export function episodeTemplateHost(template: string): string | null {
+  const valid = normalizeEpisodeTemplate(template);
+  return valid === null ? null : new URL(valid.replace(SLUG_TOKEN, 'x').replace(EPISODE_TOKEN, '1')).hostname;
+}
+
+/** Page d'un épisode : `{slug}` et `{episode}` remplacés */
+export function customEpisodeUrl(template: string, slug: string, episode: number): string {
+  return template.replace(SLUG_TOKEN, encodeURIComponent(slug)).replace(EPISODE_TOKEN, String(episode));
+}
+
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Slug lu dans une adresse du site : tout ce qui précède `{slug}` dans le modèle, puis un segment de chemin. Couvre la
+ * page d'épisode comme la page de la série (`/watch/{slug}` seul). null si l'adresse ne suit pas le modèle.
+ */
+export function slugFromUrl(template: string, url: string): string | null {
+  const valid = normalizeEpisodeTemplate(template);
+  if (valid === null) return null;
+  const prefix = valid.slice(0, valid.indexOf(SLUG_TOKEN));
+  const match = new RegExp(`^${escapeRegExp(prefix)}([^/?#]+)(?:[/?#]|$)`, 'i').exec(url);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]).toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/** Titre → slug (« Frieren: Beyond Journey’s End » → « frieren-beyond-journeys-end ») */
+export function slugify(title: string): string {
+  return title
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/** Code ajouté par certains sites après le titre (« -afb94 ») : un seul segment court */
+const SITE_CODE = /^-[a-z0-9]{2,10}$/;
+
+/**
+ * Série de la liste dont un titre (anglais, romaji ou affiché) donne le slug : égalité, ou titre suivi d'un seul code
+ * court du site. Le titre le plus long l'emporte (« frieren-season-2 » plutôt que « frieren ») ; ex æquo entre deux
+ * séries → null (rien n'est deviné).
+ */
+export function matchSlug<T extends Pick<WatchingEntry, 'mediaId' | 'title' | 'titleEnglish' | 'titleRomaji'>>(slug: string, entries: readonly T[]): T | null {
+  let best: { entry: T; length: number } | null = null;
+  let tied = false;
+  for (const entry of entries) {
+    if (entry.mediaId === null) continue;
+    for (const title of [entry.titleEnglish, entry.titleRomaji, entry.title]) {
+      const base = title ? slugify(title) : '';
+      if (base.length < 2 || !(slug === base || (slug.startsWith(base) && SITE_CODE.test(slug.slice(base.length))))) continue;
+      if (best === null || base.length > best.length) {
+        best = { entry, length: base.length };
+        tied = false;
+      } else if (base.length === best.length && best.entry.mediaId !== entry.mediaId) {
+        tied = true;
+      }
+    }
+  }
+  return best !== null && !tied ? best.entry : null;
+}
+
+/** Épisode ouvert par « Ouvrir » : le suivant, sans dépasser le dernier (série finie : le dernier) */
+export function nextEpisodeNumber(entry: Pick<WatchingEntry, 'progress' | 'totalEpisodes'>): number {
+  const next = entry.progress + 1;
+  return entry.totalEpisodes !== null && entry.totalEpisodes > 0 ? Math.min(next, entry.totalEpisodes) : next;
+}
+
+/** Liens appris pour le site : hôte du modèle (changer de site repart de zéro) et slug par fiche AniList */
+export interface CustomSiteLinks {
+  host: string;
+  slugs: Record<string, { slug: string; at: number }>;
+}
+
+/** Fiches mémorisées au plus (les moins récentes oubliées) */
+export const MAX_CUSTOM_SITE_LINKS = 500;
+
+/** Valeur du stockage → liens lisibles du site `host` (autre site ou valeur illisible : vide) */
+export function parseCustomSiteLinks(value: unknown, host: string): CustomSiteLinks {
+  const empty: CustomSiteLinks = { host, slugs: {} };
+  if (!isRecord(value) || value.host !== host || !isRecord(value.slugs)) return empty;
+  const slugs: CustomSiteLinks['slugs'] = {};
+  for (const [key, item] of Object.entries(value.slugs)) {
+    if (!/^[1-9]\d{0,9}$/.test(key) || !isRecord(item)) continue;
+    const { slug, at } = item;
+    if (typeof slug === 'string' && /^[^/?#\s]{1,200}$/.test(slug) && typeof at === 'number') slugs[key] = { slug, at };
+  }
+  return { host, slugs };
+}
+
+/** Mémorise le slug d'une fiche ; null si rien ne change (pas d'écriture). Au-delà du maximum, les plus anciennes partent. */
+export function rememberCustomSlug(links: CustomSiteLinks, mediaId: number, slug: string, now: number, max = MAX_CUSTOM_SITE_LINKS): CustomSiteLinks | null {
+  const key = String(mediaId);
+  if (links.slugs[key]?.slug === slug) return null;
+  const slugs = { ...links.slugs, [key]: { slug, at: now } };
+  const keys = Object.keys(slugs);
+  if (keys.length > max) {
+    const oldest = keys.filter((k) => k !== key).sort((a, b) => slugs[a].at - slugs[b].at);
+    for (const stale of oldest.slice(0, keys.length - max)) delete slugs[stale];
+  }
+  return { host: links.host, slugs };
 }

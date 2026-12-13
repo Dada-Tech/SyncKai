@@ -8,6 +8,9 @@ import netflixBridgePath from '../content/netflix/page-bridge.iife.ts?script';
 import netflixContentPath from '../content/netflix/content-netflix.iife.ts?script';
 import primeBridgePath from '../content/prime/page-bridge.iife.ts?script';
 import primeContentPath from '../content/prime/content-prime.iife.ts?script';
+import customSiteContentPath from '../content/custom-site/content-custom-site.iife.ts?script';
+import { getSettings } from '../browser/storage/settings-access';
+import { episodeTemplateHost } from '../shared/custom-site';
 import { createLogger } from '../browser/logger';
 import { resetRevokedPlayer } from '../shared/preferred-player';
 import { PLATFORMS } from '../platforms/registry';
@@ -83,10 +86,42 @@ function resetPlayer(): void {
     .catch((error: unknown) => log.warn('Lecteur préféré non corrigé :', error));
 }
 
+// ─── Site personnel : script qui signale les pages vues (liens appris en regardant) ───────────
+
+const CUSTOM_SITE_SCRIPT_ID = 'synckai-custom-site';
+
+/**
+ * Aligne le script du site personnel sur le réglage et la permission : hôte du modèle d'épisode accordé → script
+ * (ré)enregistré et exécuté dans les onglets déjà ouverts ; sinon retiré. Ne lève jamais.
+ */
+export function reconcileCustomSiteScript(): void {
+  queue = queue
+    .then(async () => {
+      const host = episodeTemplateHost((await getSettings()).customSiteEpisodeUrl);
+      const matches = host === null ? [] : [`https://${host}/*`];
+      const granted = matches.length > 0 && (await chrome.permissions.contains({ origins: matches }));
+      const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [CUSTOM_SITE_SCRIPT_ID] });
+      if (registered.length > 0) await chrome.scripting.unregisterContentScripts({ ids: [CUSTOM_SITE_SCRIPT_ID] });
+      if (!granted) return;
+      await chrome.scripting.registerContentScripts([
+        { id: CUSTOM_SITE_SCRIPT_ID, js: [customSiteContentPath], matches, runAt: 'document_idle', allFrames: false, persistAcrossSessions: true },
+      ]);
+      const tabs = await chrome.tabs.query({ url: matches });
+      for (const tab of tabs) {
+        if (tab.id === undefined) continue;
+        // Onglet déchargé, page d'erreur… : le script s'appliquera au prochain chargement
+        await chrome.scripting.executeScript({ target: { tabId: tab.id, frameIds: [0] }, files: [customSiteContentPath] }).catch(() => undefined);
+      }
+      log.info(`Script du site personnel enregistré (${host ?? '?'})`);
+    })
+    .catch((error: unknown) => log.warn('Script du site personnel non enregistré :', error));
+}
+
 /** Écouteurs posés au chargement du service worker (niveau supérieur de background.ts) */
 export function listenPlatformAccess(): void {
   chrome.permissions.onAdded.addListener((permissions) => {
     for (const platform of SCRIPTED_PLATFORMS) if (touchesPlatform(platform, permissions)) reconcile(platform, false, true);
+    if ((permissions.origins ?? []).length > 0) reconcileCustomSiteScript();
   });
   // Retrait (Réglages, chrome://extensions, about:addons) : scripts retirés et lecteur préféré corrigé à la source
   chrome.permissions.onRemoved.addListener((permissions) => {
@@ -95,6 +130,7 @@ export function listenPlatformAccess(): void {
       reconcile(platform, false);
       if (isPreferredPlayerOption(platform)) resetPlayer();
     }
+    if ((permissions.origins ?? []).length > 0) reconcileCustomSiteScript();
   });
   // Installation et mise à jour : chemins des scripts propres au build → réenregistrement si l'accès est accordé,
   // puis scripts exécutés dans les onglets ouverts (l'ancien script isolé est orphelin sur Chrome, détruit sur
@@ -103,7 +139,12 @@ export function listenPlatformAccess(): void {
   chrome.runtime.onInstalled.addListener((details) => {
     const { registered } = reinjectionPlan(details.reason, __SYNCKAI_TARGET__);
     for (const platform of SCRIPTED_PLATFORMS) reconcile(platform, true, registered);
+    reconcileCustomSiteScript();
     resetPlayer();
   });
-  chrome.runtime.onStartup.addListener(resetPlayer);
+  chrome.runtime.onStartup.addListener(() => {
+    resetPlayer();
+    // Réglage du site changé sans changement de permission (même hôte déjà accordé) : rattrapé au démarrage
+    reconcileCustomSiteScript();
+  });
 }

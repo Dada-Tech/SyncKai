@@ -62,6 +62,8 @@ export const STORAGE_KEYS = {
    * synchronisé par jour local sur 400 jours (shared/activity-history.ts), écrit par le service worker
    */
   activityHistory: 'stats:activityHistory',
+  /** Site personnel : slug de chaque série appris en regardant (`{ host, slugs }`, shared/custom-site.ts) */
+  customSiteLinks: 'customSite:links',
 } as const;
 
 /**

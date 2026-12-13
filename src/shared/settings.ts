@@ -1,7 +1,7 @@
 import { LANGUAGE_SETTINGS, type LanguageSetting } from '../i18n/locale-codes';
 import { DEFAULT_CONTENT_SETTINGS, normalizeContentSettings, type ContentSettings } from './content-settings';
 import { AIRING_DELAYS, type AiringDelayHours } from './engagement.types';
-import { CUSTOM_SITE_TITLES, normalizeSearchTemplate, type CustomSiteTitle } from './custom-site';
+import { CUSTOM_SITE_TITLES, normalizeEpisodeTemplate, normalizeSearchTemplate, type CustomSiteTitle } from './custom-site';
 import { isRecord } from './guards';
 import { platformRecord, STREAMING_PLATFORMS, type StreamingPlatform } from '../platforms/ids';
 import { TRACKER_IDS, type TrackerId } from './tracker.types';
@@ -51,6 +51,8 @@ export interface SyncSettings extends ContentSettings {
   customSiteSearchUrl: string;
   /** Site personnel : titre cherché */
   customSiteTitle: CustomSiteTitle;
+  /** Site personnel : modèle d'URL d'épisode (`{slug}`, `{episode}`), liens appris en regardant ; '' = désactivé */
+  customSiteEpisodeUrl: string;
 }
 
 export type PlatformOffsets = Readonly<Record<StreamingPlatform, number>>;
@@ -86,6 +88,7 @@ export const DEFAULT_SETTINGS: SyncSettings = {
   dormantAfterDays: 30,
   customSiteSearchUrl: '',
   customSiteTitle: 'english',
+  customSiteEpisodeUrl: '',
 };
 
 /**
@@ -229,5 +232,6 @@ export function normalizeSettings(raw: unknown): SyncSettings {
     // Site personnel : modèle invalide → désactivé
     customSiteSearchUrl: normalizeSearchTemplate(value.customSiteSearchUrl) ?? DEFAULT_SETTINGS.customSiteSearchUrl,
     customSiteTitle: CUSTOM_SITE_TITLES.find((choice) => choice === value.customSiteTitle) ?? DEFAULT_SETTINGS.customSiteTitle,
+    customSiteEpisodeUrl: normalizeEpisodeTemplate(value.customSiteEpisodeUrl) ?? DEFAULT_SETTINGS.customSiteEpisodeUrl,
   };
 }

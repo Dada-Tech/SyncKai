@@ -99,7 +99,11 @@ function registeredScriptDir(resource: string, matchesByDir: Readonly<Record<str
  * qui n'a pas besoin de `web_accessible_resources` : lecteurs de l'historique Crunchyroll / ADN (import-cr/history-reader.ts).
  * crxjs les range avec les scripts `?script` exposés aux sites des plateformes optionnelles : retirés, jamais exposés à un site.
  */
-export const EXTENSION_INJECTED_SCRIPT_DIRS: readonly string[] = ['history'];
+export const EXTENSION_INJECTED_SCRIPT_DIRS: readonly string[] = [
+  'history',
+  // Site personnel : script enregistré par le service worker (chrome.scripting), jamais chargé par une page du site
+  'custom-site',
+];
 
 /** Script injecté par une page de l'extension (`src/content/{dossier}/….iife.js`, dossier de EXTENSION_INJECTED_SCRIPT_DIRS) */
 export function isExtensionInjectedScript(resource: string): boolean {

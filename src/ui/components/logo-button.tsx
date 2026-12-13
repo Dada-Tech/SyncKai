@@ -1,10 +1,12 @@
 // Bouton « Ouvrir » : lien rond de 32 px (jeton logo-button), surface neutre bordée `line`, logo de plateforme de 18 px.
 // Survol : fond `raised`, bordure `muted` (docs/design/README.md › Account menu) ; focus clavier : anneau global.
 import type { StreamingPlatform } from '../../platforms/ids';
+import { Icon } from './icon';
 import { ServiceLogo } from './service-logo';
 
 export interface LogoButtonProps {
-  platform: StreamingPlatform;
+  /** 'custom' : site personnel, loupe à la place du logo */
+  platform: StreamingPlatform | 'custom';
   href: string;
   /** Nom accessible (« Ouvrir Dandadan sur Crunchyroll ») */
   label: string;
@@ -26,7 +28,7 @@ export function LogoButton({ platform, href, label, title, onClick, focusKey }: 
       data-focus={focusKey}
       onClick={onClick}
     >
-      <ServiceLogo id={platform} size="md" />
+      {platform === 'custom' ? <Icon name="search" class="size-4.5" /> : <ServiceLogo id={platform} size="md" />}
     </a>
   );
 }

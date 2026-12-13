@@ -3,6 +3,7 @@ import { mountPopupApp } from './popup-app';
 import { afterRender } from './after-render';
 import type { WatchingContext } from './components/watching-screen';
 import { refreshReviewBadge } from '../browser/badge';
+import { customSiteName } from '../shared/custom-site';
 import type { EntryLinkContext } from '../shared/entry-link';
 import { EXCLUDED_SERIES_KEY, getExcludedSeries } from '../shared/exclusions';
 import { exclusionKey } from '../platforms/series-identity';
@@ -138,7 +139,16 @@ function watchingContext(): WatchingContext {
     preferredPlayer: state.status === 'ready' ? effectivePlayer(state.settings.preferredPlayer, platformAccessStore.get()) : DEFAULT_SETTINGS.preferredPlayer,
     optionalPlatforms: platformAccessStore.get() ?? [],
     entryLinks: entryLinkContext(),
+    customSite: customSiteContext(),
   };
+}
+
+/** Site personnel des réglages : modèle, nom affiché et titre cherché ; null s'il est désactivé ou invalide */
+function customSiteContext(): WatchingContext['customSite'] {
+  const state = settingsStore.get();
+  if (state.status !== 'ready') return null;
+  const name = customSiteName(state.settings.customSiteSearchUrl);
+  return name === null ? null : { template: state.settings.customSiteSearchUrl, name, title: state.settings.customSiteTitle };
 }
 const contextStore = createStore<WatchingContext>(watchingContext());
 
@@ -366,7 +376,7 @@ function refreshDerived(): void {
   if (pending !== pendingStore.get()) pendingStore.set(pending);
   const context = watchingContext();
   const shown = contextStore.get();
-  if (context.preferredPlayer !== shown.preferredPlayer || context.optionalPlatforms.join() !== shown.optionalPlatforms.join() || context.entryLinks.preferred !== shown.entryLinks.preferred || context.entryLinks.connected.join() !== shown.entryLinks.connected.join()) {
+  if (context.preferredPlayer !== shown.preferredPlayer || context.optionalPlatforms.join() !== shown.optionalPlatforms.join() || context.entryLinks.preferred !== shown.entryLinks.preferred || context.entryLinks.connected.join() !== shown.entryLinks.connected.join() || JSON.stringify(context.customSite) !== JSON.stringify(shown.customSite)) {
     contextStore.set(context);
   }
 }

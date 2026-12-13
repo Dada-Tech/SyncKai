@@ -47,7 +47,8 @@ export interface SeriesChip {
 }
 
 export interface SeriesOpenLink {
-  platform: StreamingPlatform;
+  /** 'custom' : site personnel (Réglages › Plateformes), loupe à la place du logo */
+  platform: StreamingPlatform | 'custom';
   href: string;
   /** « Ouvrir Dandadan sur Crunchyroll » */
   label: string;

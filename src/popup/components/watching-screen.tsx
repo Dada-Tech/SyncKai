@@ -18,6 +18,7 @@ import { TRACKER_LABELS } from '../../shared/tracker.types';
 import { platformSearchUrl, platformsToSearch } from '../../platforms/links';
 import type { MenuStatusChange } from '../../shared/sync.types';
 import { formatRemaining, formatRemainingTotal } from '../../shared/remaining-time';
+import { customSearchTitle, customSearchUrl, type CustomSiteTitle } from '../../shared/custom-site';
 import { choosePlatformLink, entryKey, formatRelativeTime, groupWatchingByStatus, listBadge, pickHeroEntry, sortWatchingBy, type WatchingStatusGroup } from '../../shared/watching';
 import { WATCHING_SORTS, type NextEpisodeBadge, type WatchingEntry, type WatchingSort } from '../../shared/watching.types';
 import type { IconName } from '../../ui/icons';
@@ -34,7 +35,7 @@ import { IconButton } from '../../ui/components/icon-button';
 import { MenuItem, MenuPopup } from '../../ui/components/menu';
 import { NotesEditor } from '../../ui/components/notes-editor';
 import { releaseChipView } from './release-chip';
-import { SeriesRow, type SeriesChip, type SeriesStatus } from '../../ui/components/series-row';
+import { SeriesRow, type SeriesChip, type SeriesOpenLink, type SeriesStatus } from '../../ui/components/series-row';
 import { ServiceLogo } from '../../ui/components/service-logo';
 import type { Tone } from '../../ui/components/tone';
 import { useLocale, useStore } from '../../ui/preact/hooks';
@@ -60,6 +61,8 @@ export interface WatchingContext {
   optionalPlatforms: readonly StreamingPlatform[];
   /** Comptes connectés et fiche préférée : lien du titre et de la jaquette */
   entryLinks: EntryLinkContext;
+  /** Site personnel (Réglages › Plateformes) : « Ouvrir » y cherche la série ; null = désactivé */
+  customSite: { template: string; name: string; title: CustomSiteTitle } | null;
 }
 
 export interface WatchingScreenProps {
@@ -422,12 +425,24 @@ function entryView(entry: WatchingEntry, context: WatchingContext, action: Entry
     incrementLabel: atEnd ? t('watching.allWatched') : t('watching.plusOneAria', { title }),
     busy: action?.phase === 'pending',
     incrementHidden: excluded,
-    open: link && {
+    open: customOpen(entry, context) ?? (link && {
       platform: link.platform,
       href: link.url,
       label: t('watching.openOnAria', { title, platform: PLATFORM_LABELS[link.platform] }),
       title: t('watching.openOn', { platform: PLATFORM_LABELS[link.platform] }),
-    },
+    }),
+  };
+}
+
+/** « Ouvrir » vers le site personnel (recherche de la série), prioritaire sur les plateformes ; null s'il est désactivé */
+function customOpen(entry: WatchingEntry, context: WatchingContext): SeriesOpenLink | null {
+  const site = context.customSite;
+  if (!site) return null;
+  return {
+    platform: 'custom',
+    href: customSearchUrl(site.template, customSearchTitle(entry, site.title)),
+    label: t('watching.searchSiteAria', { title: entry.title, site: site.name }),
+    title: t('watching.searchOn', { site: site.name }),
   };
 }
 

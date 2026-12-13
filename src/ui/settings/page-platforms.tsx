@@ -9,6 +9,7 @@ import { hasHostAccess, requestHostAccess, requiredOrigins } from '../../browser
 import { removePlatformAccess } from '../../browser/platform-access';
 import { isOptionalPlatform, PLATFORMS, STREAMING_PLATFORMS, type StreamingPlatform } from '../../platforms/registry';
 import { DEFAULT_SETTINGS, effectivePlayer, isPreferredPlayerOption, stepOffset, type SyncSettings } from '../../shared/settings';
+import { CUSTOM_SITE_TITLES, normalizeSearchTemplate, TITLE_TOKEN, type CustomSiteTitle } from '../../shared/custom-site';
 import { Button } from '../components/button';
 import { Icon } from '../components/icon';
 import { Section } from '../components/section';
@@ -261,6 +262,7 @@ export function PlatformsPage({ ctx, notices }: PlatformsPageProps) {
           {t('settings.player.help')}
         </p>
       </Section>
+      <CustomSiteSection settings={s} onSave={(patch) => void ctx.update(patch)} />
       <Section title={t('settings.offsets.title')}>
         <SettingsCard>
           {STREAMING_PLATFORMS.map((platform, index) => (
@@ -281,6 +283,73 @@ export function PlatformsPage({ ctx, notices }: PlatformsPageProps) {
         </p>
       </Section>
     </div>
+  );
+}
+
+/**
+ * Site personnel : modèle d'URL de recherche (`{title}`) et titre cherché. Enregistré à la sortie du champ s'il est
+ * valide ou vide (vide = désactivé) ; sinon message d'erreur et rien n'est enregistré.
+ */
+function CustomSiteSection({ settings, onSave }: { settings: SyncSettings; onSave: (patch: Partial<SyncSettings>) => void }) {
+  const id = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? settings.customSiteSearchUrl;
+  const invalid = draft !== null && draft.trim() !== '' && normalizeSearchTemplate(draft) === null;
+  const commit = (): void => {
+    if (draft === null || invalid) return;
+    const template = normalizeSearchTemplate(draft) ?? '';
+    setDraft(null);
+    if (template !== settings.customSiteSearchUrl) onSave({ customSiteSearchUrl: template });
+  };
+  const titles = CUSTOM_SITE_TITLES.map((choice): SelectOption<CustomSiteTitle> => ({
+    value: choice,
+    label: t(choice === 'english' ? 'settings.customSite.english' : 'settings.customSite.romaji'),
+  }));
+  return (
+    <Section title={t('settings.customSite.title')}>
+      <SettingsCard>
+        <div class="flex flex-col gap-1.5 px-0.5 py-1">
+          <label class="font-bold" for={`${id}-url`}>
+            {t('settings.customSite.url')}
+          </label>
+          <input
+            class="h-10 min-w-0 rounded-pill border border-field bg-surface px-3 text-body text-ink outline-none placeholder:text-muted focus:outline-2 focus:outline-offset-2 focus:outline-lavender"
+            id={`${id}-url`}
+            type="url"
+            inputMode="url"
+            placeholder={`https://example.com/search?q=${TITLE_TOKEN}`}
+            autocomplete="off"
+            spellcheck={false}
+            maxLength={500}
+            value={value}
+            aria-invalid={invalid ? 'true' : 'false'}
+            aria-describedby={`${id}-help`}
+            data-focus="custom-site-url"
+            onInput={(event) => setDraft(event.currentTarget.value)}
+            onBlur={commit}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') commit();
+            }}
+          />
+          {invalid && (
+            <span class="text-secondary font-bold text-danger" {...alertAttrs(t('settings.customSite.invalid', { token: TITLE_TOKEN }))}>
+              {t('settings.customSite.invalid', { token: TITLE_TOKEN })}
+            </span>
+          )}
+        </div>
+        <Select
+          label={t('settings.customSite.searchWith')}
+          options={titles}
+          value={settings.customSiteTitle}
+          onChange={(choice) => onSave({ customSiteTitle: choice })}
+          describedBy={`${id}-help`}
+          focusKey="custom-site-title"
+        />
+      </SettingsCard>
+      <p class="m-0 mx-1 text-secondary text-muted" id={`${id}-help`}>
+        {t('settings.customSite.help', { token: TITLE_TOKEN })}
+      </p>
+    </Section>
   );
 }
 

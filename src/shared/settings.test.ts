@@ -29,8 +29,16 @@ describe('normalizeSettings', () => {
       panelDefaultTab: 'agenda',
       panelLiveProgress: false,
       dormantAfterDays: 90,
+      customSiteSearchUrl: 'https://site.test/search?q={title}',
+      customSiteTitle: 'romaji',
     } as const;
     expect(normalizeSettings(settings)).toEqual(settings);
+  });
+
+  it('site personnel : modèle invalide ou titre inconnu → désactivé, anglais', () => {
+    const settings = normalizeSettings({ customSiteSearchUrl: 'http://site.test/search?q={title}', customSiteTitle: 'native' });
+    expect(settings.customSiteSearchUrl).toBe('');
+    expect(settings.customSiteTitle).toBe('english');
   });
 
   it('alertes de suite : actives par défaut, une valeur non booléenne redevient active, false est conservé', () => {

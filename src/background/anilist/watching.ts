@@ -105,7 +105,7 @@ const ANILIST_WATCHING_QUERY = /* GraphQL */ `
             episodes
             duration
             status
-            title { userPreferred }
+            title { userPreferred english romaji }
             coverImage { medium }
             nextAiringEpisode { episode airingAt }
             externalLinks { url }
@@ -140,6 +140,8 @@ export async function fetchAniListEntries(syncs: readonly RecentSync[], learned:
         mediaId: id,
         malId: num(media.idMal),
         title: title ?? `#${id}`,
+        titleEnglish: isRecord(media.title) ? str(media.title.english) : null,
+        titleRomaji: isRecord(media.title) ? str(media.title.romaji) : null,
         coverUrl: toSafeImageUrl(cover),
         progress: num(raw.progress) ?? 0,
         totalEpisodes: num(media.episodes),

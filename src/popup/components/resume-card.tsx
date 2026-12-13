@@ -4,7 +4,6 @@
 // menu « ⋯ » de l'hôte. Tous les textes arrivent traduits ou passent par t().
 import type { ComponentChildren } from 'preact';
 import { t } from '../../i18n';
-import type { StreamingPlatform } from '../../platforms/ids';
 import { Button } from '../../ui/components/button';
 import { Cover } from '../../ui/components/cover';
 import { Icon } from '../../ui/components/icon';
@@ -36,7 +35,7 @@ export interface ResumeCardProps {
   busy?: boolean;
   incrementHidden?: boolean;
   /** « Ouvrir sur {plateforme} » ; null : aucun lien connu */
-  open: (SeriesOpenLink & { platform: StreamingPlatform }) | null;
+  open: SeriesOpenLink | null;
   /** Bouton « ⋯ » */
   actions?: ComponentChildren;
 }
@@ -75,7 +74,7 @@ export function ResumeCard(props: ResumeCardProps) {
       <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
         {props.open && (
           <Button size="sm" href={props.open.href} target="_blank" ariaLabel={props.open.label} focusKey={`open-${rowKey}`}>
-            <ServiceLogo id={props.open.platform} size="sm" />
+            {props.open.platform === 'custom' ? <Icon name="search" class="size-4" /> : <ServiceLogo id={props.open.platform} size="sm" />}
             <Icon name="play" class="size-2.5 fill-sakura text-sakura" />
             {props.open.title}
           </Button>

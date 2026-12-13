@@ -434,6 +434,8 @@ export function demoChrome(locale: Locale, scenario: Scenario, now: number = Dat
     dormantAfterDays: 30,
     sequelAlerts: true,
     sequelNotifications: true,
+    customSiteSearchUrl: '',
+    customSiteTitle: 'english',
   };
   const airing: AiringCheckResult = { checkedAt: now - 12 * MIN, notified: 1, skipped: null, error: null };
   const lists = { anilist: watchingList('anilist', now), mal: watchingList('mal', now) };

@@ -1,6 +1,7 @@
 import { LANGUAGE_SETTINGS, type LanguageSetting } from '../i18n/locale-codes';
 import { DEFAULT_CONTENT_SETTINGS, normalizeContentSettings, type ContentSettings } from './content-settings';
 import { AIRING_DELAYS, type AiringDelayHours } from './engagement.types';
+import { CUSTOM_SITE_TITLES, normalizeSearchTemplate, type CustomSiteTitle } from './custom-site';
 import { isRecord } from './guards';
 import { platformRecord, STREAMING_PLATFORMS, type StreamingPlatform } from '../platforms/ids';
 import { TRACKER_IDS, type TrackerId } from './tracker.types';
@@ -46,6 +47,10 @@ export interface SyncSettings extends ContentSettings {
   panelLiveProgress: boolean;
   /** Mes séries : une série « En cours » sans épisode vu depuis ce délai passe dans « En sommeil » (null = jamais) */
   dormantAfterDays: DormantAfterDays;
+  /** Site personnel : modèle d'URL de recherche (`{title}`) ouvert par « Ouvrir » ; '' = désactivé */
+  customSiteSearchUrl: string;
+  /** Site personnel : titre cherché */
+  customSiteTitle: CustomSiteTitle;
 }
 
 export type PlatformOffsets = Readonly<Record<StreamingPlatform, number>>;
@@ -79,6 +84,8 @@ export const DEFAULT_SETTINGS: SyncSettings = {
   panelDefaultTab: 'last',
   panelLiveProgress: true,
   dormantAfterDays: 30,
+  customSiteSearchUrl: '',
+  customSiteTitle: 'english',
 };
 
 /**
@@ -219,5 +226,8 @@ export function normalizeSettings(raw: unknown): SyncSettings {
     panelLiveProgress: typeof value.panelLiveProgress === 'boolean' ? value.panelLiveProgress : DEFAULT_SETTINGS.panelLiveProgress,
     // null (« Jamais ») est une valeur valide ; absent ou hors liste → 30
     dormantAfterDays: value.dormantAfterDays === null ? null : (DORMANT_AFTER_DAYS.find((d) => d === value.dormantAfterDays) ?? DEFAULT_SETTINGS.dormantAfterDays),
+    // Site personnel : modèle invalide → désactivé
+    customSiteSearchUrl: normalizeSearchTemplate(value.customSiteSearchUrl) ?? DEFAULT_SETTINGS.customSiteSearchUrl,
+    customSiteTitle: CUSTOM_SITE_TITLES.find((choice) => choice === value.customSiteTitle) ?? DEFAULT_SETTINGS.customSiteTitle,
   };
 }

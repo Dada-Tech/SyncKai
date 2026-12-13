@@ -76,7 +76,7 @@ function setup(patch: { mal?: AccountState<unknown>; anilist?: AccountState<unkn
   const sync = createStore<SyncData>({ reviews: [], recentSyncs: [], busyKey: null, recentError: null });
   const queue = createStore<QueueState>({ items: [], busyIds: new Set(), notice: null, error: null });
   const ratings = createStore<RatingsState>({ items: [], busyIds: new Set(), errors: new Map(), notice: null, error: null });
-  const context: WatchingContext = { preferredPlayer: 'crunchyroll', optionalPlatforms: [], entryLinks: { connected: ['anilist', 'mal'], preferred: 'anilist' } };
+  const context: WatchingContext = { preferredPlayer: 'crunchyroll', optionalPlatforms: [], entryLinks: { connected: ['anilist', 'mal'], preferred: 'anilist' }, customSite: null };
   const compare: CompareState = { result: null, job: null, requesting: null, error: null, confirm: null, filter: 'all', shown: 20, ...patch.compare };
   const props: ActivityScreenProps = {
     accounts: { anilist: createStore(patch.anilist ?? loggedIn), mal: createStore(patch.mal ?? loggedIn) },

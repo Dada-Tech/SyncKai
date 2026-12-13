@@ -30,6 +30,9 @@ export interface WatchingEntry {
   mediaId: number | null;
   malId: number | null;
   title: string;
+  /** Titres anglais et romaji (AniList) : recherche sur le site personnel ; absents = inconnus (liste MAL, ancien cache) */
+  titleEnglish?: string | null;
+  titleRomaji?: string | null;
   coverUrl: string | null;
   /** Épisodes vus selon la liste de l'utilisateur */
   progress: number;
@@ -71,6 +74,7 @@ export type NextEpisodeBadge =
   | { kind: 'unknown'; label: string };
 
 const isNullableNumber = (v: unknown): v is number | null => v === null || typeof v === 'number';
+const isNullableString = (v: unknown): v is string | null => v === null || typeof v === 'string';
 
 /**
  * Lien relu du stockage (SEC-04) : https, hôte de la plateforme annoncée (Prime Video : aussi amazon.<tld>, comme les liens
@@ -104,6 +108,8 @@ export function isWatchingList(value: unknown): value is WatchingList {
       (e: unknown) =>
         isRecord(e) &&
         typeof e.title === 'string' &&
+        (e.titleEnglish === undefined || isNullableString(e.titleEnglish)) &&
+        (e.titleRomaji === undefined || isNullableString(e.titleRomaji)) &&
         typeof e.progress === 'number' &&
         isNullableNumber(e.totalEpisodes) &&
         (e.episodeMinutes === undefined || isNullableNumber(e.episodeMinutes)) &&

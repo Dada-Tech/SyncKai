@@ -1288,5 +1288,14 @@
   "stats.decades": "Decades",
   "stats.decade": "{decade}s",
   "stats.rewatched_one": "{count} rewatch",
-  "stats.rewatched_other": "{count} rewatches"
+  "stats.rewatched_other": "{count} rewatches",
+  "watching.searchOn": "Search on {site}",
+  "settings.customSite.title": "Your own site",
+  "settings.customSite.url": "Search address",
+  "settings.customSite.invalid": "Use an https address that contains {token}.",
+  "settings.customSite.searchWith": "Title to search",
+  "settings.customSite.english": "English",
+  "settings.customSite.romaji": "Romaji",
+  "settings.customSite.help": "Paste the site’s search address with {token} where the series name goes. “Open” in the popup then searches this site. Leave empty to turn it off.",
+  "watching.searchSiteAria": "Search for {title} on {site}"
 }

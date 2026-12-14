@@ -3,7 +3,7 @@
 // aux sites Crunchyroll / ADN retiré (Firefox), lecteur préféré (liste ; Netflix et Prime Video grisés tant qu'ils ne sont
 // pas activés, jamais Disney+) et heure de sortie estimée par plateforme (− / + par 15 min, valeur saisissable).
 import { useEffect, useId, useState } from 'preact/hooks';
-import { joinSentences, t, type MessageKey } from '../../i18n';
+import { joinSentences, t, tp, type MessageKey } from '../../i18n';
 import { createLogger } from '../../browser/logger';
 import { hasHostAccess, requestHostAccess, requiredOrigins } from '../../browser/host-access';
 import { removePlatformAccess } from '../../browser/platform-access';
@@ -21,6 +21,7 @@ import {
 } from '../../shared/custom-site';
 import { hasCustomSiteAccess, removeCustomSiteAccess, requestCustomSiteAccess } from '../../browser/custom-site-access';
 import { faviconUrl } from '../../browser/favicon';
+import { forgetCustomSiteLinks, getAllCustomSiteLinks } from '../../browser/storage/custom-site-links';
 import { Button } from '../components/button';
 import { Icon } from '../components/icon';
 import { Section } from '../components/section';
@@ -421,6 +422,43 @@ function CustomSiteRow({ settings }: { settings: SyncSettings }) {
   );
 }
 
+/** Liens appris, par site : nombre de séries et bouton pour les oublier (masqué sans aucun lien) */
+function SavedSites() {
+  const [sites, setSites] = useState<Array<[string, number]> | null>(null);
+  const load = (): void => {
+    void getAllCustomSiteLinks().then(
+      (all) => setSites(Object.entries(all).map(([host, slugs]): [string, number] => [host, Object.keys(slugs).length]).filter(([, count]) => count > 0)),
+      (error: unknown) => log.warn('Liens du site personnel illisibles :', error),
+    );
+  };
+  useEffect(load, []);
+  if (!sites || sites.length === 0) return null;
+  const forget = (host: string): void => {
+    void forgetCustomSiteLinks(host).then(load, (error: unknown) => log.warn('Liens du site personnel non effacés :', error));
+  };
+  return (
+    <div class="flex flex-col gap-1.5" data-custom-site-links>
+      <p class="m-0 mx-1 text-secondary font-bold text-muted">{t('settings.customSite.sites')}</p>
+      <SettingsCard>
+        {sites.map(([host, count], index) => (
+          <SettingsRow
+            key={host}
+            title={host.replace(/^www\./, '')}
+            description={tp('settings.customSite.saved', count)}
+            icon="globe"
+            divider={index > 0}
+            trailing={
+              <Button variant="secondary" size="sm" ariaLabel={t('settings.customSite.forgetAria', { site: host })} onClick={() => forget(host)}>
+                {t('settings.customSite.forget')}
+              </Button>
+            }
+          />
+        ))}
+      </SettingsCard>
+    </div>
+  );
+}
+
 /**
  * Site personnel : recherche (`{title}`, titre cherché) et liens appris en regardant (`{slug}`, `{episode}` ; accès au
  * site par l'interrupteur de « Où SyncKai suit tes épisodes »). Changer de site retire l'accès à l'ancien.
@@ -475,6 +513,7 @@ function CustomSiteSection({ settings, onSave }: { settings: SyncSettings; onSav
       <p class="m-0 mx-1 text-secondary text-muted" id={`${id}-episode-help`}>
         {t('settings.customSite.episodeHelp', tokens)}
       </p>
+      <SavedSites />
     </Section>
   );
 }

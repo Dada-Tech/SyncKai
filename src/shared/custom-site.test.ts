@@ -10,7 +10,8 @@ import {
   nextEpisodeNumber,
   normalizeEpisodeTemplate,
   normalizeSearchTemplate,
-  parseCustomSiteLinks,
+  linksForSite,
+  parseCustomSiteSlugs,
   rememberCustomSlug,
   slugFromUrl,
   slugify,
@@ -158,19 +159,26 @@ describe('site personnel : épisode ouvert et liens mémorisés', () => {
     expect(nextEpisodeNumber(entry({ progress: 0, nextEpisode: { episode: 1, airingAt: NOW + 1 } }), NOW)).toBe(1);
   });
 
-  it('lecture du stockage : autre site ou valeur illisible → vide ; entrées invalides ignorées', () => {
+  it('lecture du stockage, ancien format (un seul site) : repris pour ce site ; entrées invalides ignorées', () => {
     const stored = { host: 'anikototv.bz', slugs: { '180894': { slug: 'romelia-war-chronicle-afb94', at: 5 }, bad: { slug: 'x', at: 1 }, '2': { slug: 'a/b', at: 1 } } };
-    expect(parseCustomSiteLinks(stored, 'anikototv.bz').slugs).toEqual({ '180894': { slug: 'romelia-war-chronicle-afb94', at: 5 } });
-    expect(parseCustomSiteLinks(stored, 'other.site').slugs).toEqual({});
-    expect(parseCustomSiteLinks('junk', 'anikototv.bz').slugs).toEqual({});
+    expect(parseCustomSiteSlugs(stored)).toEqual({ 'anikototv.bz': { '180894': { slug: 'romelia-war-chronicle-afb94', at: 5 } } });
+    expect(parseCustomSiteSlugs('junk')).toEqual({});
   });
 
-  it('mémorise, ignore un doublon, oublie les plus anciennes au-delà du maximum', () => {
-    const empty = { host: 'anikototv.bz', slugs: {} };
-    const one = rememberCustomSlug(empty, 1, 'a-x1', 10);
-    expect(one?.slugs).toEqual({ '1': { slug: 'a-x1', at: 10 } });
-    expect(one && rememberCustomSlug(one, 1, 'a-x1', 20)).toBeNull();
-    const two = one && rememberCustomSlug(one, 2, 'b-x2', 20, 1);
-    expect(two?.slugs).toEqual({ '2': { slug: 'b-x2', at: 20 } });
+  it('un jeu de liens par site : changer de site ne perd rien, revenir les retrouve', () => {
+    const aniko = rememberCustomSlug({}, 'anikototv.bz', 180894, 'romelia-war-chronicle-afb94', 10);
+    const both = aniko && rememberCustomSlug(aniko, 'xyz.com', 180894, 'romelia-123', 20);
+    expect(both && linksForSite(both, 'anikototv.bz').slugs).toEqual({ '180894': { slug: 'romelia-war-chronicle-afb94', at: 10 } });
+    expect(both && linksForSite(both, 'xyz.com').slugs).toEqual({ '180894': { slug: 'romelia-123', at: 20 } });
+    expect(both && linksForSite(both, 'other.site').slugs).toEqual({});
+    expect(both && parseCustomSiteSlugs(both)).toEqual(both);
+  });
+
+  it('mémorise, ignore un doublon ; au-delà du maximum (tous sites), les plus anciennes partent', () => {
+    const one = rememberCustomSlug({}, 'a.site', 1, 'a-x1', 10);
+    expect(one).toEqual({ 'a.site': { '1': { slug: 'a-x1', at: 10 } } });
+    expect(one && rememberCustomSlug(one, 'a.site', 1, 'a-x1', 20)).toBeNull();
+    const two = one && rememberCustomSlug(one, 'b.site', 2, 'b-x2', 20, 1);
+    expect(two).toEqual({ 'b.site': { '2': { slug: 'b-x2', at: 20 } } });
   });
 });

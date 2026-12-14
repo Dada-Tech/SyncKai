@@ -1,20 +1,33 @@
-// Liens du site personnel appris en regardant (slug par fiche AniList), dans chrome.storage.local.
-import { parseCustomSiteLinks, rememberCustomSlug, type CustomSiteLinks } from '../../shared/custom-site';
+// Liens des sites personnels appris en regardant (slug par fiche AniList, un jeu par site), dans chrome.storage.local.
+import { linksForSite, parseCustomSiteSlugs, rememberCustomSlug, type CustomSiteLinks, type CustomSiteSlugs } from '../../shared/custom-site';
 import { STORAGE_KEYS } from '../../protocol/storage-keys';
 import { withStorageLock } from './lock';
 
-/** Liens mémorisés pour le site `host` (vides si un autre site était configuré) */
-export async function getCustomSiteLinks(host: string): Promise<CustomSiteLinks> {
+/** Liens mémorisés de tous les sites */
+export async function getAllCustomSiteLinks(): Promise<CustomSiteSlugs> {
   const stored = await chrome.storage.local.get(STORAGE_KEYS.customSiteLinks);
-  return parseCustomSiteLinks(stored[STORAGE_KEYS.customSiteLinks], host);
+  return parseCustomSiteSlugs(stored[STORAGE_KEYS.customSiteLinks]);
 }
 
-/** Mémorise le slug d'une fiche ; true s'il a été écrit (absent ou différent) */
+/** Liens mémorisés pour le site `host` (vides s'il n'en a aucun) */
+export async function getCustomSiteLinks(host: string): Promise<CustomSiteLinks> {
+  return linksForSite(await getAllCustomSiteLinks(), host);
+}
+
+/** Mémorise le slug d'une fiche pour `host` ; true s'il a été écrit (absent ou différent) */
 export function saveCustomSiteSlug(host: string, mediaId: number, slug: string): Promise<boolean> {
   return withStorageLock(async () => {
-    const next = rememberCustomSlug(await getCustomSiteLinks(host), mediaId, slug, Date.now());
+    const next = rememberCustomSlug(await getAllCustomSiteLinks(), host, mediaId, slug, Date.now());
     if (next === null) return false;
     await chrome.storage.local.set({ [STORAGE_KEYS.customSiteLinks]: next });
     return true;
+  });
+}
+
+/** Oublie tous les liens du site `host` */
+export function forgetCustomSiteLinks(host: string): Promise<void> {
+  return withStorageLock(async () => {
+    const { [host]: _forgotten, ...rest } = await getAllCustomSiteLinks();
+    await chrome.storage.local.set({ [STORAGE_KEYS.customSiteLinks]: rest });
   });
 }

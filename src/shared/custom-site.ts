@@ -159,28 +159,51 @@ export interface CustomSiteLinks {
 /** Fiches mémorisées au plus (les moins récentes oubliées) */
 export const MAX_CUSTOM_SITE_LINKS = 500;
 
-/** Valeur du stockage → liens lisibles du site `host` (autre site ou valeur illisible : vide) */
-export function parseCustomSiteLinks(value: unknown, host: string): CustomSiteLinks {
-  const empty: CustomSiteLinks = { host, slugs: {} };
-  if (!isRecord(value) || value.host !== host || !isRecord(value.slugs)) return empty;
+/** Liens mémorisés de tous les sites, par hôte (forme du stockage) */
+export type CustomSiteSlugs = Record<string, CustomSiteLinks['slugs']>;
+
+const HOST = /^[a-z0-9.-]{1,253}$/;
+
+/** Slugs valides d'un site (entrées illisibles ignorées) */
+function parseSlugs(value: unknown): CustomSiteLinks['slugs'] {
   const slugs: CustomSiteLinks['slugs'] = {};
-  for (const [key, item] of Object.entries(value.slugs)) {
+  if (!isRecord(value)) return slugs;
+  for (const [key, item] of Object.entries(value)) {
     if (!/^[1-9]\d{0,9}$/.test(key) || !isRecord(item)) continue;
     const { slug, at } = item;
     if (typeof slug === 'string' && /^[^/?#\s]{1,200}$/.test(slug) && typeof at === 'number') slugs[key] = { slug, at };
   }
-  return { host, slugs };
+  return slugs;
 }
 
-/** Mémorise le slug d'une fiche ; null si rien ne change (pas d'écriture). Au-delà du maximum, les plus anciennes partent. */
-export function rememberCustomSlug(links: CustomSiteLinks, mediaId: number, slug: string, now: number, max = MAX_CUSTOM_SITE_LINKS): CustomSiteLinks | null {
+/** Valeur du stockage → liens par site. Ancien format (`{ host, slugs }`, un seul site) repris pour ce site. */
+export function parseCustomSiteSlugs(value: unknown): CustomSiteSlugs {
+  if (!isRecord(value)) return {};
+  if (typeof value.host === 'string') return HOST.test(value.host) ? { [value.host]: parseSlugs(value.slugs) } : {};
+  const sites: CustomSiteSlugs = {};
+  for (const [host, slugs] of Object.entries(value)) if (HOST.test(host)) sites[host] = parseSlugs(slugs);
+  return sites;
+}
+
+/** Liens du site `host` (vides s'il n'en a aucun) */
+export function linksForSite(sites: CustomSiteSlugs, host: string): CustomSiteLinks {
+  return { host, slugs: sites[host] ?? {} };
+}
+
+/**
+ * Mémorise le slug d'une fiche pour le site `host` ; null si rien ne change (pas d'écriture). Au-delà du maximum (tous
+ * sites confondus), les liens les plus anciens partent ; un site sans lien disparaît.
+ */
+export function rememberCustomSlug(sites: CustomSiteSlugs, host: string, mediaId: number, slug: string, now: number, max = MAX_CUSTOM_SITE_LINKS): CustomSiteSlugs | null {
   const key = String(mediaId);
-  if (links.slugs[key]?.slug === slug) return null;
-  const slugs = { ...links.slugs, [key]: { slug, at: now } };
-  const keys = Object.keys(slugs);
-  if (keys.length > max) {
-    const oldest = keys.filter((k) => k !== key).sort((a, b) => slugs[a].at - slugs[b].at);
-    for (const stale of oldest.slice(0, keys.length - max)) delete slugs[stale];
+  if (sites[host]?.[key]?.slug === slug) return null;
+  const next: CustomSiteSlugs = Object.fromEntries(Object.entries(sites).map(([site, slugs]) => [site, { ...slugs }]));
+  next[host] = { ...next[host], [key]: { slug, at: now } };
+  const all = Object.entries(next).flatMap(([site, slugs]) => Object.entries(slugs).map(([id, item]) => ({ site, id, at: item.at })));
+  if (all.length > max) {
+    const oldest = all.filter((item) => !(item.site === host && item.id === key)).sort((a, b) => a.at - b.at);
+    for (const stale of oldest.slice(0, all.length - max)) delete next[stale.site][stale.id];
   }
-  return { host: links.host, slugs };
+  for (const site of Object.keys(next)) if (Object.keys(next[site]).length === 0) delete next[site];
+  return next;
 }

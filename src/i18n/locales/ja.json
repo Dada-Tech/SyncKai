@@ -1221,5 +1221,9 @@
   "settings.customSite.allowHelp": "Turn on to remember the series you watch on {site}.",
   "settings.customSite.allowed": "Remembering the series you watch on {site}.",
   "settings.customSite.denied": "Access was not granted.",
-  "settings.customSite.setFirst": "Add an episode address in “Your own site” below first."
+  "settings.customSite.setFirst": "Add an episode address in “Your own site” below first.",
+  "settings.customSite.saved_other": "{count} saved links",
+  "settings.customSite.forget": "Forget",
+  "settings.customSite.forgetAria": "Forget the links saved for {site}",
+  "settings.customSite.sites": "Saved links by site"
 }

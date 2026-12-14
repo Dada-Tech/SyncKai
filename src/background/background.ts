@@ -34,7 +34,7 @@ import type { MessagePayload, MessageResponse, MessageType, RuntimeMessage } fro
 import { isAllowedOrigin, isExtensionPageSender, isRuntimeMessage, type MessageOrigin } from './message-guards';
 import { createLogger } from '../browser/logger';
 import { describeFailedResponse } from './response-errors';
-import { resetSidePanel } from './side-panel';
+import { resetSidePanel, togglePanelFromCommand } from './side-panel';
 import { learnCustomSiteLink } from './custom-site-links';
 import { OPEN_SIDE_PANEL_COMMAND } from '../protocol/commands';
 import { listenContentReinjection } from './content-reinjection';
@@ -283,12 +283,14 @@ chrome.alarms.onAlarm.addListener((alarm): void => {
   else if (__SYNCKAI_DEBUG__ && alarm.name === DEV_RELOAD_ALARM) void reloadIfRebuilt();
 });
 
-chrome.commands.onCommand.addListener((command): void => {
+chrome.commands.onCommand.addListener((command, tab): void => {
   // Panneau latéral (Chrome) : ouverture synchrone, sans attendre la langue (geste utilisateur perdu au premier await) ;
   // un panneau déjà ouvert se ferme lui-même ensuite (bascule). Firefox : `_execute_sidebar_action` (manifest-target.ts),
   // bascule native du navigateur, n'arrive jamais ici.
-  // Panneau latéral désactivé (fork) : son raccourci, s'il reste attribué, ne fait rien
-  if (command === OPEN_SIDE_PANEL_COMMAND) return;
+  if (__SYNCKAI_TARGET__ === 'chrome' && command === OPEN_SIDE_PANEL_COMMAND) {
+    togglePanelFromCommand(tab);
+    return;
+  }
   void handleCommand(command);
 });
 

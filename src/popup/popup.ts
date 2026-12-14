@@ -523,13 +523,11 @@ async function includePage(): Promise<void> {
 /** Onglet actif (et sa fenêtre) pour lequel le bouton « Ouvrir le panneau » est proposé ; null sans API de panneau */
 let panelTarget: PanelTarget | null = null;
 const panelAvailableStore = createStore(false);
-const PANEL_ENABLED = false;
 
 void activeTab.then(({ tabId, windowId }) => {
   if (sidePanelKind() === null || (tabId === null && windowId === null)) return;
   panelTarget = { tabId: tabId ?? undefined, windowId: windowId ?? undefined };
-  // Panneau latéral désactivé (fork) : le bouton « Ouvrir le panneau » n'est jamais proposé
-  if (PANEL_ENABLED) panelAvailableStore.set(true);
+  panelAvailableStore.set(true);
 });
 
 /** Clic : aucun `await` avant l'ouverture (geste utilisateur requis par sidePanel.open / sidebarAction.open) */

@@ -8,7 +8,7 @@ import { Button } from '../../ui/components/button';
 import { Cover } from '../../ui/components/cover';
 import { Icon } from '../../ui/components/icon';
 import { SeriesStatusLine, SeriesTitle, type SeriesChip, type SeriesEntryLink, type SeriesOpenLink, type SeriesStatus, type SeriesTag } from '../../ui/components/series-row';
-import { ServiceLogo } from '../../ui/components/service-logo';
+import { OpenIcon } from '../../ui/components/logo-button';
 import { Stepper } from '../../ui/components/stepper';
 
 export interface ResumeCardProps {
@@ -74,11 +74,7 @@ export function ResumeCard(props: ResumeCardProps) {
       <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
         {props.open && (
           <Button size="sm" href={props.open.href} target="_blank" ariaLabel={props.open.label} focusKey={`open-${rowKey}`}>
-            {props.open.platform === 'custom' || props.open.platform === 'custom-search' ? (
-              <Icon name={props.open.platform === 'custom' ? 'play' : 'search'} class="size-4" />
-            ) : (
-              <ServiceLogo id={props.open.platform} size="sm" />
-            )}
+            <OpenIcon platform={props.open.platform} iconUrl={props.open.iconUrl} size="sm" />
             <Icon name="play" class="size-2.5 fill-sakura text-sakura" />
             {props.open.title}
           </Button>

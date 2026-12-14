@@ -1301,8 +1301,8 @@
   "settings.customSite.episodeUrl": "Where: Settings › Platforms › Your own site, label of the second text field. Meaning: the web address of one episode page on that site, used as a pattern. Length: short (≤ 24 chars).",
   "settings.customSite.episodeInvalid": "Where: Settings › Platforms › Your own site, red error under the episode address field. {slugToken} and {episodeToken}: the literal texts “{slug}” and “{episode}”, kept as is. Length: one short sentence.",
   "settings.customSite.episodeHelp": "Where: Settings › Platforms › Your own site, grey help text under the section. Meaning: how to fill the episode address pattern and what it does. {slugToken}, {episodeToken}: the literal texts “{slug}” and “{episode}”, kept as is. Length: three short sentences.",
-  "settings.customSite.allow": "Where: Settings › Platforms › Your own site, small button next to the access line. Meaning: asks the browser for access to that site. Length: one word.",
-  "settings.customSite.allowHelp": "Where: Settings › Platforms › Your own site, line next to the “Allow” button. {site}: the site’s host name. Length: one sentence.",
-  "settings.customSite.allowed": "Where: Settings › Platforms › Your own site, line shown once access is granted. {site}: the site’s host name. Length: one sentence.",
-  "settings.customSite.denied": "Where: Settings › Platforms › Your own site, line shown when the user refused access in the browser prompt. Length: one short sentence."
+  "settings.customSite.allowHelp": "Where: Settings › Platforms › “Where SyncKai follows your episodes”, grey line under the user’s own site, switch off. Meaning: turning the switch on lets SyncKai remember the series watched there. {site}: the site’s host name. Length: one short sentence.",
+  "settings.customSite.allowed": "Where: Settings › Platforms › “Where SyncKai follows your episodes”, grey line under the user’s own site, switch on. {site}: the site’s host name. Length: one short sentence.",
+  "settings.customSite.denied": "Where: Settings › Platforms › “Where SyncKai follows your episodes”, line under the user’s own site when they refused access in the browser prompt. Length: one short sentence.",
+  "settings.customSite.setFirst": "Where: Settings › Platforms › “Where SyncKai follows your episodes”, grey line under “Your own site” while no episode address is set (switch greyed out). Meaning: fill in the episode address in the “Your own site” section further down first. Length: one short sentence."
 }

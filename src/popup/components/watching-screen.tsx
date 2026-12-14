@@ -71,6 +71,8 @@ export interface WatchingContext {
     title: CustomSiteTitle;
     episodeTemplate: string | null;
     slugs: Readonly<Record<string, string>>;
+    /** Favicon du site (cache du navigateur), null si indisponible */
+    iconUrl: string | null;
   } | null;
 }
 
@@ -454,6 +456,7 @@ function customOpen(entry: WatchingEntry, context: WatchingContext): SeriesOpenL
   if (site.episodeTemplate !== null && slug !== undefined) {
     return {
       platform: 'custom',
+      iconUrl: site.iconUrl,
       href: customEpisodeUrl(site.episodeTemplate, slug, nextEpisodeNumber(entry)),
       label: t('watching.openOnAria', { title: entry.title, platform: site.name }),
       title: t('watching.openOn', { platform: site.name }),

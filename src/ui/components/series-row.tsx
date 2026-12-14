@@ -49,6 +49,8 @@ export interface SeriesChip {
 export interface SeriesOpenLink {
   /** Site personnel (Réglages › Plateformes) : 'custom' épisode (lecture), 'custom-search' recherche (loupe) */
   platform: StreamingPlatform | 'custom' | 'custom-search';
+  /** Site personnel, épisode : favicon du site (lecture ▶ sinon) */
+  iconUrl?: string | null;
   href: string;
   /** « Ouvrir Dandadan sur Crunchyroll » */
   label: string;
@@ -196,7 +198,7 @@ export function SeriesRow(props: SeriesRowProps) {
           {props.remaining && <RemainingValue remaining={props.remaining} />}
         </div>
       </div>
-      {props.open && <LogoButton platform={props.open.platform} href={props.open.href} label={props.open.label} title={props.open.title} focusKey={`open-${rowKey}`} />}
+      {props.open && <LogoButton platform={props.open.platform} iconUrl={props.open.iconUrl} href={props.open.href} label={props.open.label} title={props.open.title} focusKey={`open-${rowKey}`} />}
       {props.actions}
     </li>
   );

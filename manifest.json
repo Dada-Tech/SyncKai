@@ -18,7 +18,8 @@
     "alarms",
     "notifications",
     "sidePanel",
-    "scripting"
+    "scripting",
+    "favicon"
   ],
   "host_permissions": [
     "https://*.crunchyroll.com/*",

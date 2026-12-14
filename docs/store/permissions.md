@@ -50,6 +50,14 @@ Shows SyncKai's companion side panel: the episode being watched on Crunchyroll, 
 Runs only SyncKai's own code, files of the extension package; no remote code is loaded. 1) When SyncKai is installed or updated, its Crunchyroll/ADN content scripts are run once with chrome.scripting.executeScript in Crunchyroll and ADN tabs that are already open, so the episode is still detected without reloading the tab. 2) Optional Netflix, Disney+ and Prime Video support, each only after the user turns it on in Settings and grants access to that site: the service worker registers SyncKai's two scripts for that site with chrome.scripting.registerContentScripts and runs them once in its open tabs (then and on update); turning it off or removing the access unregisters them. 3) Netflix history import, only when the user starts it: the import page runs one function of the package with executeScript in the user's Netflix tab (Viewing activity page) to read the rows, click that page's own "Show more" button until the end and get the playback positions of the anime found.
 ```
 
+### favicon
+
+Chrome only: the Firefox build has no `favicon` permission.
+
+```
+Shows the icon of the user's own streaming site (Settings › Platforms › Your own site) next to its switch and on the popup's "Open" button, read from the browser's own favicon cache through the extension's /_favicon/ page. No request is sent to the site and nothing is stored.
+```
+
 ### Host permissions
 
 Every site pattern (`host_permissions`, `optional_host_permissions`, content-script matches, `web_accessible_resources`) is `https://` only: SyncKai never runs on a plain http page (since 2.4.0; earlier versions also matched http). Checked by `scripts/store-permissions.test.ts` and, on the built packages, by `scripts/verify-build.ts`.

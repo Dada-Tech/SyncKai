@@ -5,10 +5,25 @@ import { getSettings } from '../browser/storage/settings-access';
 import { getCachedWatching } from '../browser/storage/watching-cache';
 import { saveCustomSiteSlug } from '../browser/storage/custom-site-links';
 import { createLogger } from '../browser/logger';
+import { connectedServices } from '../browser/airing-alarm';
 import { episodeTemplateHost, matchSlug, slugFromUrl } from '../shared/custom-site';
 import { TRACKER_IDS } from '../shared/tracker.types';
+import type { WatchingEntry } from '../shared/watching.types';
+import { getWatchingList } from './anilist/watching';
 
 const log = createLogger('custom-site');
+
+/** Séries « En cours » en cache, tous services */
+async function cachedEntries(): Promise<WatchingEntry[]> {
+  const lists = await Promise.all(TRACKER_IDS.map((service) => getCachedWatching(service)));
+  return lists.flatMap((list) => list?.entries ?? []);
+}
+
+/** Séries « En cours » relues sur chaque service connecté (cache mis à jour au passage) */
+async function freshEntries(): Promise<WatchingEntry[]> {
+  const results = await Promise.all((await connectedServices()).map((service) => getWatchingList(service, true, 'background')));
+  return results.flatMap((result) => (result.ok ? result.data.entries : []));
+}
 
 /** Mémorise le lien de la série affichée à `url` si elle est reconnue ; ne lève jamais. Réponse du message : null. */
 export async function learnCustomSiteLink(url: string | undefined): Promise<null> {
@@ -20,8 +35,10 @@ export async function learnCustomSiteLink(url: string | undefined): Promise<null
     const slug = slugFromUrl(template, url);
     if (slug === null) return null;
     // Séries « En cours » des deux services (titres anglais et romaji : liste AniList)
-    const lists = await Promise.all(TRACKER_IDS.map((service) => getCachedWatching(service)));
-    const entry = matchSlug(slug, lists.flatMap((list) => list?.entries ?? []));
+    const cached = await cachedEntries();
+    let entry = matchSlug(slug, cached);
+    // Liste en cache d'avant les titres anglais / romaji (mise à jour de l'extension) : relue une fois sur le service
+    if (entry === null && cached.some((item) => item.titleEnglish === undefined)) entry = matchSlug(slug, await freshEntries());
     if (entry?.mediaId == null) return null;
     if (await saveCustomSiteSlug(host, entry.mediaId, slug)) log.info(`Lien du site personnel appris : ${entry.title}`);
   } catch (error: unknown) {

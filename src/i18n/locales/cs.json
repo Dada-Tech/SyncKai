@@ -1386,8 +1386,8 @@
   "settings.customSite.episodeUrl": "Episode address",
   "settings.customSite.episodeInvalid": "Use an https address with {slugToken} in the path and {episodeToken} after it.",
   "settings.customSite.episodeHelp": "Optional. Paste an episode’s address with {slugToken} for the series part and {episodeToken} for the episode number, e.g. https://example.com/watch/{slugToken}/ep-{episodeToken}. Each series you watch there is remembered, and “Open” then goes straight to its next episode.",
-  "settings.customSite.allow": "Allow",
-  "settings.customSite.allowHelp": "Allow SyncKai on {site} to remember the series you watch there.",
+  "settings.customSite.allowHelp": "Turn on to remember the series you watch on {site}.",
   "settings.customSite.allowed": "Remembering the series you watch on {site}.",
-  "settings.customSite.denied": "Access was not granted."
+  "settings.customSite.denied": "Access was not granted.",
+  "settings.customSite.setFirst": "Add an episode address in “Your own site” below first."
 }

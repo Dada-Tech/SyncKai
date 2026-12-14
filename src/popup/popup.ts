@@ -3,7 +3,8 @@ import { mountPopupApp } from './popup-app';
 import { afterRender } from './after-render';
 import type { WatchingContext } from './components/watching-screen';
 import { refreshReviewBadge } from '../browser/badge';
-import { customSiteName, episodeTemplateHost, normalizeEpisodeTemplate } from '../shared/custom-site';
+import { customSiteName, EPISODE_TOKEN, episodeTemplateHost, normalizeEpisodeTemplate, SLUG_TOKEN } from '../shared/custom-site';
+import { faviconUrl } from '../browser/favicon';
 import { getCustomSiteLinks } from '../browser/storage/custom-site-links';
 import type { EntryLinkContext } from '../shared/entry-link';
 import { EXCLUDED_SERIES_KEY, getExcludedSeries } from '../shared/exclusions';
@@ -179,6 +180,7 @@ function customSiteContext(): WatchingContext['customSite'] {
     title: customSiteTitle,
     episodeTemplate,
     slugs: episodeTemplate === null ? {} : customSlugsStore.get(),
+    iconUrl: episodeTemplate === null ? null : faviconUrl(new URL(episodeTemplate.replace(SLUG_TOKEN, 'x').replace(EPISODE_TOKEN, '1')).origin),
   };
 }
 const contextStore = createStore<WatchingContext>(watchingContext());

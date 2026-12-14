@@ -20,6 +20,7 @@ import {
   type CustomSiteTitle,
 } from '../../shared/custom-site';
 import { hasCustomSiteAccess, removeCustomSiteAccess, requestCustomSiteAccess } from '../../browser/custom-site-access';
+import { faviconUrl } from '../../browser/favicon';
 import { Button } from '../components/button';
 import { Icon } from '../components/icon';
 import { Section } from '../components/section';
@@ -254,7 +255,10 @@ export function PlatformsPage({ ctx, notices }: PlatformsPageProps) {
     <div class="flex flex-col gap-4">
       {host.status === 'missing' && !ctx.host.hostAccessBanner && <HostAccessBanner state={host} onAllow={allowHost} />}
       <Section title={t('settings.platforms.where')}>
-        <SettingsCard>{STREAMING_PLATFORMS.map(platformRow)}</SettingsCard>
+        <SettingsCard>
+          {STREAMING_PLATFORMS.map(platformRow)}
+          <CustomSiteRow settings={s} />
+        </SettingsCard>
         <p class="m-0 mx-1 text-secondary text-muted">{t('settings.platforms.note')}</p>
       </Section>
       <Section title={t('settings.player.label')}>
@@ -352,16 +356,11 @@ function TemplateField(props: {
 
 type SiteAccess = 'unknown' | 'granted' | 'missing' | 'denied';
 
-/**
- * Site personnel : recherche (`{title}`, titre cherché) et liens appris en regardant (`{slug}`, `{episode}`, accès au
- * site demandé par un bouton). Changer de site retire l'accès à l'ancien.
- */
-function CustomSiteSection({ settings, onSave }: { settings: SyncSettings; onSave: (patch: Partial<SyncSettings>) => void }) {
-  const id = useId();
-  const host = episodeTemplateHost(settings.customSiteEpisodeUrl);
-  const site = host?.replace(/^www\./, '') ?? '';
+/** Accès au site personnel (permission de son hôte) : état, demande dans le clic, retrait */
+function useCustomSiteAccess(host: string | null): { access: SiteAccess; toggle: (checked: boolean) => void } {
   const [access, setAccess] = useState<SiteAccess>('unknown');
   useEffect(() => {
+    setAccess('unknown');
     if (host === null) return;
     let current = true;
     void hasCustomSiteAccess(host).then((granted) => {
@@ -371,8 +370,12 @@ function CustomSiteSection({ settings, onSave }: { settings: SyncSettings; onSav
       current = false;
     };
   }, [host]);
-  const allow = (): void => {
+  const toggle = (checked: boolean): void => {
     if (host === null) return;
+    if (!checked) {
+      void removeCustomSiteAccess(host).then(() => setAccess('missing'));
+      return;
+    }
     // Demande dans le clic, sans await avant (geste utilisateur)
     requestCustomSiteAccess(host).then(
       (granted) => setAccess(granted ? 'granted' : 'denied'),
@@ -382,10 +385,51 @@ function CustomSiteSection({ settings, onSave }: { settings: SyncSettings; onSav
       },
     );
   };
+  return { access, toggle };
+}
+
+/**
+ * Site personnel dans « Où SyncKai suit tes épisodes » : interrupteur qui demande (ou retire) l'accès à l'hôte du modèle
+ * d'épisode, favicon du site en tête. Sans modèle d'épisode, grisé avec une indication.
+ */
+function CustomSiteRow({ settings }: { settings: SyncSettings }) {
+  const host = episodeTemplateHost(settings.customSiteEpisodeUrl);
+  const site = host?.replace(/^www\./, '') ?? null;
+  const { access, toggle } = useCustomSiteAccess(host);
+  const on = access === 'granted';
+  const icon = host === null ? null : faviconUrl(`https://${host}/`);
+  const description =
+    site === null
+      ? t('settings.customSite.setFirst')
+      : on
+        ? t('settings.customSite.allowed', { site })
+        : access === 'denied'
+          ? t('settings.customSite.denied')
+          : t('settings.customSite.allowHelp', { site });
+  return (
+    <div class="flex flex-col" data-platform="custom-site">
+      <SettingsRow
+        title={site ?? t('settings.customSite.title')}
+        description={description}
+        leading={icon === null ? undefined : <img class="size-icon-button shrink-0 rounded-control bg-surface object-contain p-1" src={icon} alt="" />}
+        icon={icon === null ? 'globe' : undefined}
+        divider
+        toggle={{ checked: on, disabled: site === null || access === 'unknown', onChange: toggle }}
+        focusKey="sk-custom-site"
+      />
+    </div>
+  );
+}
+
+/**
+ * Site personnel : recherche (`{title}`, titre cherché) et liens appris en regardant (`{slug}`, `{episode}` ; accès au
+ * site par l'interrupteur de « Où SyncKai suit tes épisodes »). Changer de site retire l'accès à l'ancien.
+ */
+function CustomSiteSection({ settings, onSave }: { settings: SyncSettings; onSave: (patch: Partial<SyncSettings>) => void }) {
+  const id = useId();
   const saveEpisode = (template: string): void => {
     const previous = episodeTemplateHost(settings.customSiteEpisodeUrl);
     if (previous !== null && previous !== episodeTemplateHost(template)) void removeCustomSiteAccess(previous);
-    setAccess('unknown');
     onSave({ customSiteEpisodeUrl: template });
   };
   const titles = CUSTOM_SITE_TITLES.map((choice): SelectOption<CustomSiteTitle> => ({
@@ -424,18 +468,6 @@ function CustomSiteSection({ settings, onSave }: { settings: SyncSettings; onSav
           focusKey="custom-site-episode"
           onSave={saveEpisode}
         />
-        {host !== null && (
-          <div class="flex items-center justify-between gap-3 px-0.5 py-1">
-            <span class={`text-secondary ${access === 'granted' ? 'text-ink' : 'text-muted'}`} data-custom-site-access={access}>
-              {access === 'granted' ? t('settings.customSite.allowed', { site }) : access === 'denied' ? t('settings.customSite.denied') : t('settings.customSite.allowHelp', { site })}
-            </span>
-            {access !== 'granted' && access !== 'unknown' && (
-              <Button size="sm" onClick={allow} focusKey="custom-site-allow">
-                {t('settings.customSite.allow')}
-              </Button>
-            )}
-          </div>
-        )}
       </SettingsCard>
       <p class="m-0 mx-1 text-secondary text-muted" id={`${id}-help`}>
         {t('settings.customSite.help', { token: TITLE_TOKEN })}

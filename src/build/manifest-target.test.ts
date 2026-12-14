@@ -57,7 +57,7 @@ describe('targetManifest', () => {
 
   it('firefox : recopie les autres champs sans modifier la source', () => {
     const firefox = targetManifest(manifest, 'firefox');
-    expect(firefox.permissions).toEqual(manifest.permissions.filter((permission) => permission !== 'sidePanel'));
+    expect(firefox.permissions).toEqual(manifest.permissions.filter((permission) => permission !== 'sidePanel' && permission !== 'favicon'));
     expect(firefox.host_permissions).toEqual(manifest.host_permissions);
     expect(firefox.content_scripts).toEqual(manifest.content_scripts);
     // Seule la touche suggérée change (voir le test dédié plus bas)

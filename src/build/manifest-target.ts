@@ -165,13 +165,14 @@ export function targetManifest<M extends SourceManifest>(base: M, target: BuildT
   if (target === 'chrome') return base;
 
   // `key` (ID Chrome Web Store) et `minimum_chrome_version` sont propres à Chrome
-  // `side_panel` et `sidePanel` sont inconnus de Firefox (avertissements web-ext) : remplacés par `sidebar_action`
+  // `side_panel` et `sidePanel` sont inconnus de Firefox (avertissements web-ext) : remplacés par `sidebar_action` ;
+  // `favicon` (icône du site personnel) n'existe pas sur Firefox : retirée
   const { key: _key, minimum_chrome_version: _minChrome, background, side_panel: sidePanel, commands, ...rest } = base;
   const defaultIcon = rest.action?.default_icon;
   return {
     ...rest,
     ...(commands ? { commands: firefoxCommands(commands) } : {}),
-    ...(rest.permissions ? { permissions: rest.permissions.filter((permission) => permission !== 'sidePanel') } : {}),
+    ...(rest.permissions ? { permissions: rest.permissions.filter((permission) => permission !== 'sidePanel' && permission !== 'favicon') } : {}),
     ...(sidePanel
       ? {
           sidebar_action: {

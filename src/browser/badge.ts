@@ -1,4 +1,4 @@
-import { remainingMinutes } from '../shared/remaining-time';
+import { seriesToCatchUp } from '../shared/remaining-time';
 import { connectedServices } from './airing-alarm';
 import { getPendingRatings } from './storage/engagement-store';
 import { getSettings } from './storage/settings-access';
@@ -25,7 +25,7 @@ async function setBadgeColors(background: string, text: string): Promise<void> {
 }
 
 /**
- * Séries à rattraper de la liste « En cours » en cache (même compte que « ≈ 2,5 h à rattraper · 2 séries » du popup) :
+ * Séries à rattraper de la liste « En cours » en cache (au moins un épisode sorti et pas vu) :
  * service du réglage « Fiche ouverte par défaut » s'il est connecté, sinon le premier connecté. 0 sans cache ou si le
  * réglage « Séries à rattraper sur l'icône » est coupé.
  */
@@ -36,8 +36,8 @@ async function countSeriesToCatchUp(): Promise<number> {
   if (service === undefined) return 0;
   const list = await getCachedWatching(service);
   if (!list) return 0;
-  const now = Date.now();
-  return list.entries.filter((entry) => remainingMinutes(entry, now) !== null).length;
+  // Séries en retard d'au moins un épisode, durée d'épisode connue ou non (sinon une série sans durée sur AniList manque)
+  return seriesToCatchUp(list.entries, Date.now());
 }
 
 /**

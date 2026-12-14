@@ -1309,5 +1309,7 @@
   "settings.customSite.saved_one": "{count} saved link",
   "settings.customSite.forget": "Forget",
   "settings.customSite.forgetAria": "Forget the links saved for {site}",
-  "settings.customSite.sites": "Saved links by site"
+  "settings.customSite.sites": "Saved links by site",
+  "settings.catchUpBadge.label": "Serier att ta igen på ikonen",
+  "settings.catchUpBadge.help": "SyncKai-ikonen visar hur många serier som har avsnitt att ta igen"
 }

@@ -1477,5 +1477,7 @@
   "settings.customSite.saved_few": "{count} saved links",
   "settings.customSite.forget": "Forget",
   "settings.customSite.forgetAria": "Forget the links saved for {site}",
-  "settings.customSite.sites": "Saved links by site"
+  "settings.customSite.sites": "Saved links by site",
+  "settings.catchUpBadge.label": "Аніме, які треба надолужити, на значку",
+  "settings.catchUpBadge.help": "Значок SyncKai показує, у скількох аніме є непереглянуті серії"
 }

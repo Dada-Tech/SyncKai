@@ -1225,5 +1225,7 @@
   "settings.customSite.saved_other": "{count} saved links",
   "settings.customSite.forget": "Forget",
   "settings.customSite.forgetAria": "Forget the links saved for {site}",
-  "settings.customSite.sites": "Saved links by site"
+  "settings.customSite.sites": "Saved links by site",
+  "settings.catchUpBadge.label": "在图标上显示待补番剧数",
+  "settings.catchUpBadge.help": "SyncKai 图标显示还有未看集数的番剧数量"
 }

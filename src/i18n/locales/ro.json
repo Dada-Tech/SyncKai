@@ -1393,5 +1393,7 @@
   "settings.customSite.saved_one": "{count} saved link",
   "settings.customSite.forget": "Forget",
   "settings.customSite.forgetAria": "Forget the links saved for {site}",
-  "settings.customSite.sites": "Saved links by site"
+  "settings.customSite.sites": "Saved links by site",
+  "settings.catchUpBadge.label": "Serii de recuperat pe pictogramă",
+  "settings.catchUpBadge.help": "Pictograma SyncKai arată câte serii au episoade de recuperat"
 }

@@ -1309,5 +1309,7 @@
   "settings.customSite.saved_one": "{count} saved link",
   "settings.customSite.forget": "Forget",
   "settings.customSite.forgetAria": "Forget the links saved for {site}",
-  "settings.customSite.sites": "Saved links by site"
+  "settings.customSite.sites": "Saved links by site",
+  "settings.catchUpBadge.label": "Series to catch up on, on the icon",
+  "settings.catchUpBadge.help": "The SyncKai icon shows how many series have episodes left to watch"
 }

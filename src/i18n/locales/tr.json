@@ -1309,5 +1309,7 @@
   "settings.customSite.saved_one": "{count} saved link",
   "settings.customSite.forget": "Forget",
   "settings.customSite.forgetAria": "Forget the links saved for {site}",
-  "settings.customSite.sites": "Saved links by site"
+  "settings.customSite.sites": "Saved links by site",
+  "settings.catchUpBadge.label": "Simgede yetişilecek seriler",
+  "settings.catchUpBadge.help": "SyncKai simgesi, izlenecek bölümü olan seri sayısını gösterir"
 }

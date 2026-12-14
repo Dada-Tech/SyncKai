@@ -1225,5 +1225,7 @@
   "settings.customSite.saved_other": "{count} saved links",
   "settings.customSite.forget": "Forget",
   "settings.customSite.forgetAria": "Forget the links saved for {site}",
-  "settings.customSite.sites": "Saved links by site"
+  "settings.customSite.sites": "Saved links by site",
+  "settings.catchUpBadge.label": "追いつく作品数をアイコンに表示",
+  "settings.catchUpBadge.help": "SyncKai のアイコンに、未視聴の話がある作品の数を表示"
 }

@@ -1309,5 +1309,7 @@
   "settings.customSite.saved_one": "{count} saved link",
   "settings.customSite.forget": "Forget",
   "settings.customSite.forgetAria": "Forget the links saved for {site}",
-  "settings.customSite.sites": "Saved links by site"
+  "settings.customSite.sites": "Saved links by site",
+  "settings.catchUpBadge.label": "Animes para colocar em dia no ícone",
+  "settings.catchUpBadge.help": "O ícone do SyncKai mostra quantos animes têm episódios para colocar em dia"
 }

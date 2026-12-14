@@ -26,10 +26,12 @@ async function setBadgeColors(background: string, text: string): Promise<void> {
 
 /**
  * Séries à rattraper de la liste « En cours » en cache (même compte que « ≈ 2,5 h à rattraper · 2 séries » du popup) :
- * service du réglage « Fiche ouverte par défaut » s'il est connecté, sinon le premier connecté. 0 sans cache.
+ * service du réglage « Fiche ouverte par défaut » s'il est connecté, sinon le premier connecté. 0 sans cache ou si le
+ * réglage « Séries à rattraper sur l'icône » est coupé.
  */
 async function countSeriesToCatchUp(): Promise<number> {
   const [settings, connected] = await Promise.all([getSettings(), connectedServices()]);
+  if (!settings.catchUpBadge) return 0;
   const service = connected.includes(settings.entryService) ? settings.entryService : connected[0];
   if (service === undefined) return 0;
   const list = await getCachedWatching(service);

@@ -1225,5 +1225,7 @@
   "settings.customSite.saved_other": "{count} saved links",
   "settings.customSite.forget": "Forget",
   "settings.customSite.forgetAria": "Forget the links saved for {site}",
-  "settings.customSite.sites": "Saved links by site"
+  "settings.customSite.sites": "Saved links by site",
+  "settings.catchUpBadge.label": "Số bộ cần bắt kịp trên biểu tượng",
+  "settings.catchUpBadge.help": "Biểu tượng SyncKai hiển thị số bộ còn tập chưa xem"
 }

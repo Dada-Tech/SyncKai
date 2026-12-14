@@ -1225,5 +1225,7 @@
   "settings.customSite.saved_other": "{count} saved links",
   "settings.customSite.forget": "Forget",
   "settings.customSite.forgetAria": "Forget the links saved for {site}",
-  "settings.customSite.sites": "Saved links by site"
+  "settings.customSite.sites": "Saved links by site",
+  "settings.catchUpBadge.label": "따라잡을 작품 수를 아이콘에 표시",
+  "settings.catchUpBadge.help": "SyncKai 아이콘에 아직 볼 화가 남은 작품 수를 표시"
 }

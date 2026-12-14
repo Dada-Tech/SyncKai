@@ -1225,5 +1225,7 @@
   "settings.customSite.saved_other": "{count} saved links",
   "settings.customSite.forget": "Forget",
   "settings.customSite.forgetAria": "Forget the links saved for {site}",
-  "settings.customSite.sites": "Saved links by site"
+  "settings.customSite.sites": "Saved links by site",
+  "settings.catchUpBadge.label": "在圖示上顯示待補動畫數",
+  "settings.catchUpBadge.help": "SyncKai 圖示顯示還有未看集數的動畫數量"
 }

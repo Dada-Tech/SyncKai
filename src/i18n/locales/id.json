@@ -1225,5 +1225,7 @@
   "settings.customSite.saved_other": "{count} saved links",
   "settings.customSite.forget": "Forget",
   "settings.customSite.forgetAria": "Forget the links saved for {site}",
-  "settings.customSite.sites": "Saved links by site"
+  "settings.customSite.sites": "Saved links by site",
+  "settings.catchUpBadge.label": "Anime yang perlu dikejar di ikon",
+  "settings.catchUpBadge.help": "Ikon SyncKai menampilkan jumlah anime yang masih punya episode untuk dikejar"
 }

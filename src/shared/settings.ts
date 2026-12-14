@@ -29,6 +29,8 @@ export interface SyncSettings extends ContentSettings {
   entryService: TrackerId;
   /** Proposer une note quand une série passe en Terminé */
   ratingPrompt: boolean;
+  /** Badge de l'icône : nombre de séries à rattraper quand aucune alerte n'est en attente */
+  catchUpBadge: boolean;
   /** Notifications Chrome à la sortie d'un nouvel épisode d'une série en cours */
   airingAlerts: boolean;
   /** Suivi des suites : repérer, pour les séries terminées, la suite qui sort (passe horaire du service worker) */
@@ -76,6 +78,7 @@ export const DEFAULT_SETTINGS: SyncSettings = {
   preferredPlayer: 'crunchyroll',
   entryService: 'anilist',
   ratingPrompt: true,
+  catchUpBadge: true,
   airingAlerts: true,
   sequelAlerts: true,
   sequelNotifications: true,
@@ -217,6 +220,7 @@ export function normalizeSettings(raw: unknown): SyncSettings {
     // Réglage récent : absent des réglages plus anciens → AniList
     entryService: TRACKER_IDS.find((service) => service === value.entryService) ?? DEFAULT_SETTINGS.entryService,
     ratingPrompt: typeof value.ratingPrompt === 'boolean' ? value.ratingPrompt : DEFAULT_SETTINGS.ratingPrompt,
+    catchUpBadge: typeof value.catchUpBadge === 'boolean' ? value.catchUpBadge : DEFAULT_SETTINGS.catchUpBadge,
     airingAlerts: typeof value.airingAlerts === 'boolean' ? value.airingAlerts : DEFAULT_SETTINGS.airingAlerts,
     sequelAlerts: typeof value.sequelAlerts === 'boolean' ? value.sequelAlerts : DEFAULT_SETTINGS.sequelAlerts,
     sequelNotifications: typeof value.sequelNotifications === 'boolean' ? value.sequelNotifications : DEFAULT_SETTINGS.sequelNotifications,

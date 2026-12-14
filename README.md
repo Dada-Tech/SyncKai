@@ -1,3 +1,58 @@
+# SyncKai, my fork
+
+**All the features I'd ever want in an anime plugin.**
+
+This is my personal fork of [SyncKai](https://github.com/Sync-Kai/SyncKai), on the `custom` branch. Below are the features I added and why. Everything after the line is the original README.
+
+## What I added, and why
+
+### Episodes to catch up on, right on the icon
+
+I had to click into the extension just to find out how many series I needed to catch up on. Now the toolbar icon shows that number, the same one as "… to catch up · N series" in the popup. Alerts that need checking (episodes to check, failed syncs, ratings) still come first. You can turn the number off in Settings › Notifications.
+
+*Proposed to the original as [Sync-Kai/SyncKai#15](https://github.com/Sync-Kai/SyncKai/pull/15).*
+
+### Your own streaming site: any anime site, not just Crunchyroll
+
+Not everyone watches on Crunchyroll. In Settings › Platforms › Your own site, give SyncKai two addresses from the site you use:
+
+- a **search address** with `{title}`, for example `https://example.com/search?q={title}`; the series is searched by its English or romaji title, your choice;
+- an **episode address** with `{slug}` and `{episode}`, for example `https://example.com/watch/{slug}/ep-{episode}`.
+
+Then turn on your site in "Where SyncKai follows your episodes" (your browser asks for access to that one site). From then on:
+
+- the **Open** button searches your site for the series;
+- once you've opened an episode of a series there, SyncKai **remembers that series' address** and the button jumps straight to your next episode, with the site's own icon. Sites often add a random code to each series address (`romelia-war-chronicle-afb94`), so learning it while you watch is the only reliable way to get it. Titles are matched against your Watching list, including both spellings of apostrophes (`journeys` / `journey-s`);
+- it **never opens an episode that hasn't aired yet**: if you're caught up, it opens the latest one;
+- this works in the popup's series list and in the Agenda (popup and side panel).
+
+Links are kept **per site**: switching to another site loses nothing, and switching back brings the old links back. Each site's links can be forgotten from Settings. SyncKai only runs on the one site you allow, and only reads the page address there.
+
+### A close button on the side panel
+
+I opened the side panel once and couldn't figure out how to close it, so I ended up quitting my browser. The panel now has a ✕ next to the gear.
+
+*Proposed to the original as [Sync-Kai/SyncKai#16](https://github.com/Sync-Kai/SyncKai/pull/16).*
+
+## Already in SyncKai, and worth knowing
+
+**Dormant series.** Series in Watching with no episode watched for 30 days (or 60, 90, or never: Settings › Display) are split off to the bottom of the popup's series list, with Keep and Drop buttons. A series you're simply waiting on for its next episode is never counted as dormant.
+
+## Installing this fork
+
+It isn't on any store, so you build it once and load it yourself (Node 24):
+
+```bash
+git clone -b custom https://github.com/Dada-Tech/SyncKai.git
+cd SyncKai
+npm ci
+npm run build
+```
+
+Then open `chrome://extensions` (or `brave://extensions`), turn on Developer mode, click **Load unpacked** and pick the `dist` folder. To update: `git pull`, `npm run build`, then click the reload arrow on SyncKai.
+
+---
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/kai-lockup-dark.svg">

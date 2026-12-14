@@ -99,6 +99,17 @@ describe('site personnel : série reconnue par son slug', () => {
     expect(matchSlug('romelia-war-chronicle-afb94', [frieren, romelia])).toBe(romelia);
   });
 
+  it('apostrophe écrite en tiret par le site (« I’ll » → i-ll, cas réel anikoto)', () => {
+    const aristocrat = {
+      mediaId: 185756,
+      title: 'Tensei Kizoku, Kantei Skill de Nariagaru 3rd Season',
+      titleEnglish: 'As a Reincarnated Aristocrat, I\'ll Use My Appraisal Skill to Rise in the World Season 3',
+      titleRomaji: 'Tensei Kizoku, Kantei Skill de Nariagaru 3rd Season',
+    };
+    expect(matchSlug('as-a-reincarnated-aristocrat-i-ll-use-my-appraisal-skill-to-rise-in-the-world-season-3-2b19b', [frieren, aristocrat])).toBe(aristocrat);
+    expect(matchSlug('frieren-beyond-journey-s-end', [frieren, romelia])).toBe(frieren);
+  });
+
   it('titre exact sans code, romaji compris', () => {
     expect(matchSlug('sousou-no-frieren', [frieren, romelia])).toBe(frieren);
   });

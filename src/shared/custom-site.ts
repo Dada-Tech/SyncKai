@@ -94,14 +94,22 @@ export function slugFromUrl(template: string, url: string): string | null {
 }
 
 /** Titre → slug (« Frieren: Beyond Journey’s End » → « frieren-beyond-journeys-end ») */
-export function slugify(title: string): string {
+export function slugify(title: string, apostrophe: '' | '-' = ''): string {
   return title
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/['’]/g, '')
+    .replace(/['’]/g, apostrophe)
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+/** Slugs possibles d'un titre : apostrophe retirée (journeys) ou changée en tiret (journey-s), selon le site */
+function titleSlugs(title: string | null | undefined): string[] {
+  if (!title) return [];
+  const dropped = slugify(title);
+  const dashed = slugify(title, '-');
+  return dashed === dropped ? [dropped] : [dropped, dashed];
 }
 
 /** Code ajouté par certains sites après le titre (« -afb94 ») : un seul segment court */
@@ -117,8 +125,7 @@ export function matchSlug<T extends Pick<WatchingEntry, 'mediaId' | 'title' | 't
   let tied = false;
   for (const entry of entries) {
     if (entry.mediaId === null) continue;
-    for (const title of [entry.titleEnglish, entry.titleRomaji, entry.title]) {
-      const base = title ? slugify(title) : '';
+    for (const base of [entry.titleEnglish, entry.titleRomaji, entry.title].flatMap(titleSlugs)) {
       if (base.length < 2 || !(slug === base || (slug.startsWith(base) && SITE_CODE.test(slug.slice(base.length))))) continue;
       if (best === null || base.length > best.length) {
         best = { entry, length: base.length };

@@ -23,6 +23,8 @@ import { Button } from './button';
 import { Cover } from './cover';
 import { Icon } from './icon';
 import { LogoButton } from './logo-button';
+import { customAgendaOpen } from '../../shared/custom-site';
+import { useCustomAgendaSite, type CustomAgendaContext } from '../preact/use-custom-site';
 import { Menu, MenuItem, MenuSeparator, SubMenu } from './menu';
 import { Segmented } from './segmented';
 import { SequelRow } from './sequel-row';
@@ -188,9 +190,40 @@ interface RowProps {
   onEdit: () => void;
   onCloseEditor: () => void;
   onSaveOffset: (offset: number | null) => Promise<void>;
+  /** Site personnel (réglages) : remplace le bouton « Ouvrir » de la plateforme */
+  customSite: CustomAgendaContext | null;
+  now: number;
 }
 
-function Row({ row, first, links, settings, player, active, editing, onEdit, onCloseEditor, onSaveOffset }: RowProps) {
+/** Bouton « Ouvrir » : site personnel (épisode appris ou recherche), sinon lien de la plateforme */
+function OpenButton({ row, customSite, now }: { row: AgendaRow; customSite: CustomAgendaContext | null; now: number }) {
+  const custom = customSite && customAgendaOpen(row, customSite, now);
+  if (customSite && custom) {
+    const episode = custom.kind === 'episode';
+    return (
+      <LogoButton
+        platform={episode ? 'custom' : 'custom-search'}
+        iconUrl={customSite.iconUrl}
+        href={custom.url}
+        label={episode ? t('watching.openOnAria', { title: row.title, platform: customSite.name }) : t('watching.searchSiteAria', { title: row.title, site: customSite.name })}
+        title={episode ? t('watching.openOn', { platform: customSite.name }) : t('watching.searchOn', { site: customSite.name })}
+        focusKey={`agenda-open-${row.scheduleId}`}
+      />
+    );
+  }
+  if (!row.link) return null;
+  return (
+    <LogoButton
+      platform={row.link.platform}
+      href={row.link.url}
+      label={t('watching.openOnAria', { title: row.title, platform: PLATFORMS[row.link.platform].label })}
+      title={t('agenda.openTitle', { platform: PLATFORMS[row.link.platform].label })}
+      focusKey={`agenda-open-${row.scheduleId}`}
+    />
+  );
+}
+
+function Row({ row, first, links, settings, player, active, editing, onEdit, onCloseEditor, onSaveOffset, customSite, now }: RowProps) {
   const site = entryLink(row, links);
   const sites = entryLinks(row, links);
   // Plateformes actives sans lien connu : recherche, lecteur préféré en tête
@@ -230,15 +263,7 @@ function Row({ row, first, links, settings, player, active, editing, onEdit, onC
           </span>
           <RowTimes row={row} settings={settings} />
         </div>
-        {row.link && (
-          <LogoButton
-            platform={row.link.platform}
-            href={row.link.url}
-            label={t('watching.openOnAria', { title: row.title, platform: PLATFORMS[row.link.platform].label })}
-            title={t('agenda.openTitle', { platform: PLATFORMS[row.link.platform].label })}
-            focusKey={`agenda-open-${row.scheduleId}`}
-          />
-        )}
+        <OpenButton row={row} customSite={customSite} now={now} />
         <span class="flex shrink-0" data-menu-root={`agenda-${row.scheduleId}`}>
           <Menu label={t('agenda.menu', { title: row.title })} focusKey={`agenda-menu-${row.scheduleId}`} placement="top-full right-0 mt-1 w-max min-w-60 max-w-72" reveal>
             <MenuItem icon="clock" description={adjustSummary(row)} focusKey={`agenda-adjust-${row.scheduleId}`} onSelect={onEdit}>
@@ -537,6 +562,8 @@ export function Agenda({ state, sequels, listed, granted, onStep, onChoose, onRe
   const snapshot = useStore(state);
   const records = useStore(sequels);
   const listedEntries = useStore(listed);
+  // Site personnel des réglages : « Ouvrir » y mène (lien d'épisode appris, sinon recherche)
+  const customSite = useCustomAgendaSite(snapshot?.settings ?? null);
   /** Vue choisie : jamais mémorisée, « Semaine » à chaque ouverture ; la semaine affichée vit dans le contrôleur */
   const [view, setView] = useState<AgendaView>('week');
   const root = useRef<HTMLDivElement>(null);
@@ -625,6 +652,8 @@ export function Agenda({ state, sequels, listed, granted, onStep, onChoose, onRe
                       editing={editing === row.scheduleId}
                       onEdit={() => setEditing(row.scheduleId)}
                       onCloseEditor={() => closeEditor(row.scheduleId)}
+                      customSite={customSite}
+                      now={now}
                       onSaveOffset={async (offset) => {
                         await onSaveOffset(row.mediaId, offset);
                         closeEditor(row.scheduleId);

@@ -138,6 +138,30 @@ export function matchSlug<T extends Pick<WatchingEntry, 'mediaId' | 'title' | 't
   return best !== null && !tied ? best.entry : null;
 }
 
+/** Site personnel vu par l'agenda : modèles valides (null si absents) et slugs appris de ce site, par fiche AniList */
+export interface CustomAgendaSite {
+  searchTemplate: string | null;
+  episodeTemplate: string | null;
+  slugs: Readonly<Record<string, string>>;
+}
+
+/**
+ * « Ouvrir » d'une ligne de l'agenda sur le site personnel : épisode de la ligne s'il est diffusé (heure japonaise), sinon
+ * le précédent (jamais un épisode pas encore sorti) ; sans lien appris, recherche du titre ; null sans site configuré.
+ */
+export function customAgendaOpen(
+  row: { mediaId: number; episode: number; airingAt: number; title: string },
+  site: CustomAgendaSite,
+  now: number,
+): { kind: 'episode' | 'search'; url: string } | null {
+  const slug = site.slugs[String(row.mediaId)];
+  if (site.episodeTemplate !== null && slug !== undefined) {
+    const episode = row.airingAt * 1000 <= now ? row.episode : Math.max(1, row.episode - 1);
+    return { kind: 'episode', url: customEpisodeUrl(site.episodeTemplate, slug, episode) };
+  }
+  return site.searchTemplate === null ? null : { kind: 'search', url: customSearchUrl(site.searchTemplate, row.title) };
+}
+
 /**
  * Épisode ouvert par « Ouvrir » : le suivant, sans dépasser le dernier sorti à `now` (série en diffusion à jour : le
  * dernier sorti, jamais un épisode annoncé) ni le dernier de la série ; au moins le premier.

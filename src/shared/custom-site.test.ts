@@ -10,6 +10,7 @@ import {
   nextEpisodeNumber,
   normalizeEpisodeTemplate,
   normalizeSearchTemplate,
+  customAgendaOpen,
   linksForSite,
   parseCustomSiteSlugs,
   rememberCustomSlug,
@@ -180,5 +181,13 @@ describe('site personnel : épisode ouvert et liens mémorisés', () => {
     expect(one && rememberCustomSlug(one, 'a.site', 1, 'a-x1', 20)).toBeNull();
     const two = one && rememberCustomSlug(one, 'b.site', 2, 'b-x2', 20, 1);
     expect(two).toEqual({ 'b.site': { '2': { slug: 'b-x2', at: 20 } } });
+  });
+  it('agenda : épisode de la ligne s’il est diffusé, sinon le précédent ; sans lien, recherche ; sans site, rien', () => {
+    const site = { searchTemplate: 'https://anikototv.bz/filter?keyword={title}', episodeTemplate: 'https://anikototv.bz/watch/{slug}/ep-{episode}', slugs: { '180894': 'romelia-war-chronicle-afb94' } };
+    const aired = { mediaId: 180894, episode: 11, airingAt: 1_000, title: 'Romelia Senki' };
+    expect(customAgendaOpen(aired, site, 1_000_000)).toEqual({ kind: 'episode', url: 'https://anikototv.bz/watch/romelia-war-chronicle-afb94/ep-11' });
+    expect(customAgendaOpen({ ...aired, episode: 12, airingAt: 2_000 }, site, 1_000_000)).toEqual({ kind: 'episode', url: 'https://anikototv.bz/watch/romelia-war-chronicle-afb94/ep-11' });
+    expect(customAgendaOpen({ ...aired, mediaId: 1 }, site, 1_000_000)).toEqual({ kind: 'search', url: 'https://anikototv.bz/filter?keyword=Romelia%20Senki' });
+    expect(customAgendaOpen({ ...aired, mediaId: 1 }, { ...site, searchTemplate: null }, 1_000_000)).toBeNull();
   });
 });

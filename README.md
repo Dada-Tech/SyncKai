@@ -8,7 +8,7 @@ This is my personal fork of [SyncKai](https://github.com/Sync-Kai/SyncKai), on t
 
 ## 1. Episodes to catch up on, right on the icon
 
-I had to click into the extension just to find out how many series I needed to catch up on. Now the toolbar icon shows that number, the same one as "… to catch up · N series" in the popup. Alerts that need checking (episodes to check, failed syncs, ratings) still come first. You can turn the number off in Settings › Notifications.
+I had to click into the extension just to find out how many series I needed to catch up on. Now the toolbar icon shows that number: every series in Watching with an aired episode you haven't seen yet. Alerts that need checking (episodes to check, failed syncs, ratings) still come first. You can turn the number off in Settings › Notifications.
 
 *Proposed to the original as [Sync-Kai/SyncKai#15](https://github.com/Sync-Kai/SyncKai/pull/15).*
 

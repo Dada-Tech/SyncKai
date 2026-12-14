@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { WatchingEntry } from './watching.types';
 import {
   customEpisodeUrl,
   customSearchTitle,
@@ -120,10 +121,30 @@ describe('site personnel : série reconnue par son slug', () => {
 });
 
 describe('site personnel : épisode ouvert et liens mémorisés', () => {
-  it('épisode suivant, borné au dernier', () => {
-    expect(nextEpisodeNumber({ progress: 10, totalEpisodes: 12 })).toBe(11);
-    expect(nextEpisodeNumber({ progress: 12, totalEpisodes: 12 })).toBe(12);
-    expect(nextEpisodeNumber({ progress: 3, totalEpisodes: null })).toBe(4);
+  const NOW = Date.UTC(2026, 11, 14);
+  const entry = (patch: Partial<WatchingEntry>): WatchingEntry => ({
+    mediaId: 1, malId: null, title: 'x', coverUrl: null, progress: 0, totalEpisodes: null, updatedAt: null,
+    nextEpisode: null, airingStatus: 'RELEASING', platforms: [], lastSync: null, siteUrl: 'https://anilist.co/anime/1', ...patch,
+  });
+
+  it('série terminée : épisode suivant, borné au dernier', () => {
+    expect(nextEpisodeNumber(entry({ airingStatus: 'FINISHED', progress: 10, totalEpisodes: 12 }), NOW)).toBe(11);
+    expect(nextEpisodeNumber(entry({ airingStatus: 'FINISHED', progress: 12, totalEpisodes: 12 }), NOW)).toBe(12);
+  });
+
+  it('en diffusion, à jour (12 vus, épisode 13 annoncé) : le 12, jamais l’épisode pas encore sorti (cas réel)', () => {
+    const airing = entry({ progress: 12, totalEpisodes: 24, nextEpisode: { episode: 13, airingAt: NOW + 86_400_000 } });
+    expect(nextEpisodeNumber(airing, NOW)).toBe(12);
+  });
+
+  it('en diffusion, en retard : le suivant ; l’épisode annoncé dont l’heure est passée compte comme sorti', () => {
+    expect(nextEpisodeNumber(entry({ progress: 10, nextEpisode: { episode: 13, airingAt: NOW + 1 } }), NOW)).toBe(11);
+    expect(nextEpisodeNumber(entry({ progress: 12, nextEpisode: { episode: 13, airingAt: NOW - 1 } }), NOW)).toBe(13);
+  });
+
+  it('sorties inconnues : le suivant ; rien vu : le premier', () => {
+    expect(nextEpisodeNumber(entry({ progress: 3 }), NOW)).toBe(4);
+    expect(nextEpisodeNumber(entry({ progress: 0, nextEpisode: { episode: 1, airingAt: NOW + 1 } }), NOW)).toBe(1);
   });
 
   it('lecture du stockage : autre site ou valeur illisible → vide ; entrées invalides ignorées', () => {

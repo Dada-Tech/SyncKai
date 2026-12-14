@@ -436,7 +436,7 @@ function entryView(entry: WatchingEntry, context: WatchingContext, action: Entry
     incrementLabel: atEnd ? t('watching.allWatched') : t('watching.plusOneAria', { title }),
     busy: action?.phase === 'pending',
     incrementHidden: excluded,
-    open: customOpen(entry, context) ?? (link && {
+    open: customOpen(entry, context, now) ?? (link && {
       platform: link.platform,
       href: link.url,
       label: t('watching.openOnAria', { title, platform: PLATFORM_LABELS[link.platform] }),
@@ -449,7 +449,7 @@ function entryView(entry: WatchingEntry, context: WatchingContext, action: Entry
  * « Ouvrir » vers le site personnel, prioritaire sur les plateformes : épisode suivant si le lien de la série est appris,
  * sinon recherche de la série ; null si le site est désactivé (ou ni lien ni recherche)
  */
-function customOpen(entry: WatchingEntry, context: WatchingContext): SeriesOpenLink | null {
+function customOpen(entry: WatchingEntry, context: WatchingContext, now: number): SeriesOpenLink | null {
   const site = context.customSite;
   if (!site) return null;
   const slug = entry.mediaId === null ? undefined : site.slugs[String(entry.mediaId)];
@@ -457,7 +457,7 @@ function customOpen(entry: WatchingEntry, context: WatchingContext): SeriesOpenL
     return {
       platform: 'custom',
       iconUrl: site.iconUrl,
-      href: customEpisodeUrl(site.episodeTemplate, slug, nextEpisodeNumber(entry)),
+      href: customEpisodeUrl(site.episodeTemplate, slug, nextEpisodeNumber(entry, now)),
       label: t('watching.openOnAria', { title: entry.title, platform: site.name }),
       title: t('watching.openOn', { platform: site.name }),
     };

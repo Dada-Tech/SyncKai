@@ -1,4 +1,5 @@
 import { isRecord } from './guards';
+import { releasedEpisodes } from './released-episodes';
 import type { WatchingEntry } from './watching.types';
 
 // Site personnel (Réglages › Plateformes) : « Ouvrir » cherche la série sur ce site. Le modèle d'URL de recherche
@@ -130,10 +131,16 @@ export function matchSlug<T extends Pick<WatchingEntry, 'mediaId' | 'title' | 't
   return best !== null && !tied ? best.entry : null;
 }
 
-/** Épisode ouvert par « Ouvrir » : le suivant, sans dépasser le dernier (série finie : le dernier) */
-export function nextEpisodeNumber(entry: Pick<WatchingEntry, 'progress' | 'totalEpisodes'>): number {
-  const next = entry.progress + 1;
-  return entry.totalEpisodes !== null && entry.totalEpisodes > 0 ? Math.min(next, entry.totalEpisodes) : next;
+/**
+ * Épisode ouvert par « Ouvrir » : le suivant, sans dépasser le dernier sorti à `now` (série en diffusion à jour : le
+ * dernier sorti, jamais un épisode annoncé) ni le dernier de la série ; au moins le premier.
+ */
+export function nextEpisodeNumber(entry: WatchingEntry, now: number): number {
+  let episode = entry.progress + 1;
+  if (entry.totalEpisodes !== null && entry.totalEpisodes > 0) episode = Math.min(episode, entry.totalEpisodes);
+  const released = releasedEpisodes(entry, now);
+  if (released !== null && released > 0) episode = Math.min(episode, released);
+  return Math.max(1, episode);
 }
 
 /** Liens appris pour le site : hôte du modèle (changer de site repart de zéro) et slug par fiche AniList */
